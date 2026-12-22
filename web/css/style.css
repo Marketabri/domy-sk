@@ -320,3 +320,15 @@ form.f .full{grid-column:1/-1}
 #s3 .detail{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}@media(max-width:980px){#s3 .detail{grid-template-columns:minmax(0,1fr)}}
 
 .pd-tip{display:none;margin-top:-4px}@media(max-width:600px){.pd-stage .hint{display:none}.pd-tip{display:block}}
+
+/* prerábky */
+.svc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.svc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.svc-grid{grid-template-columns:minmax(0,1fr)}}
+.svc-card{display:grid;gap:10px;align-content:start;text-align:left;background:var(--card);border:0;border-radius:20px;padding:26px;box-shadow:var(--sh);cursor:pointer;font:inherit;color:var(--ink);transition:transform .25s,box-shadow .25s}
+.svc-card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(18,22,20,.06),0 22px 40px -18px rgba(18,22,20,.3)}
+.svc-card svg{width:44px;height:44px;padding:9px;border-radius:12px;background:var(--stone);stroke:var(--acc);fill:none;stroke-width:1.7}
+.svc-card p{color:var(--muted);font-size:15px}
+.go-txt{display:inline-flex;gap:8px;align-items:center;font-weight:600;color:var(--acc);font-size:15px;margin-top:4px}.go-txt svg{width:18px;height:18px;padding:0;background:none;stroke:currentColor}
+.chips-f{border:0;padding:0;margin:0;display:grid;gap:10px}.chips-f legend{font-weight:600;font-size:14.5px;padding:0;margin-bottom:10px}
+.hero .cta .btn{white-space:nowrap}
+@media(max-width:420px){.hero .cta{gap:10px}.hero .cta .btn{flex:1 1 100%}}

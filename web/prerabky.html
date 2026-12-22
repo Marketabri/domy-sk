@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prerábky domov – domy.sk</title>
+<meta name="description" content="Sadrokartón, prístavby, garáže, terasy a menšie prerábky domov. Napíšte nám, čo potrebujete, a ozveme sa vám.">
+<link rel="icon" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="prerabky">
+<section class="page-hero"><div class="wrap">
+  <nav class="crumbs"><a href="index.html">Úvod</a> / Prerábky domov</nav>
+  <h1>Prerábky domov</h1>
+  <p class="lead" style="margin-top:16px">Nemusíte stavať nový dom. Urobíme aj sadrokartón, prístavbu, garáž, terasu či menšie úpravy vo vašom dome. Napíšte nám, čo plánujete, a ozveme sa vám.</p>
+</div></section>
+
+<section class="band" style="padding-top:24px"><div class="wrap">
+  <div class="svc-grid" id="svc"></div>
+</div></section>
+
+<section class="band" id="dopyt" style="padding-top:0"><div class="wrap contact">
+  <div class="info">
+    <span class="kicker">Nezáväzný dopyt</span>
+    <h2>Povedzte nám, čo chcete prerobiť</h2>
+    <p class="lead">Stačí pár základných informácií. Ozveme sa vám, doplníme podrobnosti a dohodneme si obhliadku.</p>
+    <div class="it"><span class="ic" id="i1"></span><div><small>Telefón</small><b id="tel"></b></div></div>
+    <div class="it"><span class="ic" id="i2"></span><div><small>E-mail</small><b id="mail"></b></div></div>
+    <p class="note">Fotky aktuálneho stavu nám môžete poslať e-mailom, keď sa vám ozveme.</p>
+  </div>
+  <form class="box f" id="form" novalidate>
+    <fieldset class="full chips-f"><legend>Aké práce potrebujete? <span class="note">(môžete vybrať viac)</span></legend><div class="diy-mini" id="works"></div></fieldset>
+    <label>Obec<input name="obec" autocomplete="address-level2"></label>
+    <label>Typ stavby<select name="stavba"><option>Rodinný dom</option><option>Chata alebo rekreačný objekt</option><option>Byt</option><option>Iné</option></select></label>
+    <label>Približný rozsah<input name="rozsah" placeholder="napr. 40 m² sadrokartónu, garáž 6 × 4 m"></label>
+    <label>Kedy chcete začať<select name="termin"><option>Čo najskôr</option><option>Do 3 mesiacov</option><option>Do roka</option><option>Zatiaľ len zisťujem</option></select></label>
+    <label class="full">Popis<textarea name="popis" rows="4" placeholder="Opíšte, čo chcete urobiť, aký je terajší stav a čo je pre vás dôležité."></textarea></label>
+    <label>Meno a priezvisko<input name="meno" autocomplete="name" required></label>
+    <label>Telefón<input name="telefon" type="tel" autocomplete="tel" required></label>
+    <label class="full">E-mail<input name="email" type="email" autocomplete="email" required></label>
+    <label class="chk full"><input type="checkbox" name="suhlas" required>Súhlasím so spracovaním osobných údajov na účel odpovede na môj dopyt.</label>
+    <div class="full" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="send">Odoslať dopyt</button><span class="note">Meno, telefón, e-mail a aspoň jeden typ prác sú povinné.</span></div>
+    <div class="full" id="out" aria-live="polite"></div>
+  </form>
+</div></section>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+  const SVC = [
+    ['sadrokarton', 'Sadrokartón', 'Priečky, podhľady, obklady a podkrovia. Rovné steny a čisté hrany.', 'M4 4h16v16H4z M4 12h16 M12 4v16'],
+    ['pristavba', 'Prístavba', 'Viac priestoru bez sťahovania: izba, kuchyňa či zádverie navyše.', 'M3 20h18 M5 20V10l6-5 6 5v10 M17 13h4v7'],
+    ['garaz', 'Garáž', 'Samostatná alebo pristavená garáž, aj so základovou doskou.', 'M3 10l9-6 9 6v10H3z M7 20v-7h10v7 M7 16h10'],
+    ['terasa', 'Terasa a pergola', 'Drevená alebo dláždená terasa, prekrytie pergolou.', 'M3 18h18 M5 18v-8 M19 18v-8 M3 10h18 M7 10l2-4h6l2 4'],
+    ['fasada', 'Zateplenie a fasáda', 'Zateplenie staršieho domu a nová fasáda.', 'M5 3v18 M9 3v18 M13 3h6v18h-6z'],
+    ['ine', 'Iné menšie prerábky', 'Úpravy dispozície, nové otvory, podlahy, opravy po kúpe domu.', 'M14 4l6 6-3 3-6-6z M11 7L4 14l6 6 7-7']
+  ];
+  $('#svc').innerHTML = SVC.map(([k, n, t, d]) => `<button type="button" class="svc-card" data-k="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg><h3>${n}</h3><p>${t}</p><span class="go-txt">Chcem dopyt ${IC.arrow}</span></button>`).join('');
+  $('#works').innerHTML = SVC.map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="false">${n}</button>`).join('');
+  const sel = new Set();
+  const sync = () => $$('#works button').forEach(b => b.setAttribute('aria-pressed', sel.has(b.dataset.k)));
+  $('#works').onclick = e => { const b = e.target.closest('button'); if (!b) return; sel.has(b.dataset.k) ? sel.delete(b.dataset.k) : sel.add(b.dataset.k); sync(); };
+  $('#svc').onclick = e => { const b = e.target.closest('.svc-card'); if (!b) return; sel.add(b.dataset.k); sync(); $('#dopyt').scrollIntoView({ behavior: 'smooth' }); };
+  const h = location.hash.slice(1); if (SVC.some(s => s[0] === h)) { sel.add(h); sync(); }
+  $('#i1').innerHTML = IC.phone; $('#i2').innerHTML = IC.mail; $('#tel').textContent = FIRMA.telefon; $('#mail').textContent = FIRMA.email;
+
+  $('#form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, out = $('#out');
+    const bad = [...f.querySelectorAll('[required]')].filter(i => i.type === 'checkbox' ? !i.checked : !i.value.trim() || (i.type === 'email' && !/^\S+@\S+\.\S+$/.test(i.value)));
+    f.querySelectorAll('[required]').forEach(i => i.setAttribute('aria-invalid', bad.includes(i)));
+    if (!sel.size || bad.length) { out.innerHTML = `<div class="msg err">${!sel.size ? 'Vyberte aspoň jeden typ prác. ' : ''}${bad.length ? 'Doplňte prosím meno, telefón, platný e-mail a súhlas so spracovaním údajov.' : ''}</div>`; (bad[0] || $('#works button')).focus(); return; }
+    const data = Object.fromEntries(new FormData(f));
+    data['Typ prác'] = SVC.filter(s => sel.has(s[0])).map(s => s[1]).join(', ');
+    data._subject = 'Prerábka – dopyt z webu domy.sk – ' + data.meno; data._template = 'table'; data._captcha = 'false';
+    $('#send').disabled = true; $('#send').textContent = 'Odosielam…';
+    try {
+      const r = await fetch(FIRMA.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
+      if (!r.ok) throw new Error(r.status);
+      out.innerHTML = '<div class="msg ok">Ďakujeme, dopyt bol odoslaný. Čoskoro sa vám ozveme.</div>'; f.reset(); sel.clear(); sync();
+    } catch (err) {
+      out.innerHTML = `<div class="msg err">Dopyt sa nepodarilo odoslať. Zavolajte nám prosím na ${esc(FIRMA.telefon)} alebo napíšte na ${esc(FIRMA.email)}.</div>`;
+    }
+    $('#send').disabled = false; $('#send').textContent = 'Odoslať dopyt';
+  });
+}
+</script>
+</body>
+</html>

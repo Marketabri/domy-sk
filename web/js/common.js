@@ -34,7 +34,7 @@ function karta(h) {
 document.documentElement.classList.add('js');
 (function layout() {
   const page = document.body.dataset.page, dark = document.body.dataset.hero === 'dark';
-  const links = [['planovac.html', 'Naplánujte si dom', 'planovac'], ['katalog.html', 'Katalóg domov', 'katalog'], ['index.html#svojpomocne', 'Svojpomocne', 'diy'], ['index.html#postup', 'Ako staviame', 'postup'], ['kontakt.html', 'Kontakt', 'kontakt']];
+  const links = [['planovac.html', 'Naplánujte si dom', 'planovac'], ['katalog.html', 'Katalóg domov', 'katalog'], ['prerabky.html', 'Prerábky', 'prerabky'], ['index.html#svojpomocne', 'Svojpomocne', 'diy'], ['index.html#postup', 'Ako staviame', 'postup'], ['kontakt.html', 'Kontakt', 'kontakt']];
   const head = document.createElement('header'); head.className = 'site-head' + (dark ? ' on-dark' : '');
   head.innerHTML = `<div class="wrap"><a class="logo" href="index.html" aria-label="domy.sk – úvod">${LOGO(page === 'home' ? 'logo-anim' : '')}</a>
     <nav class="nav" aria-label="Hlavná navigácia">${links.map(l => `<a href="${l[0]}"${l[2] === page ? ' aria-current="page"' : ''}>${l[1]}</a>`).join('')}</nav>
@@ -47,7 +47,7 @@ document.documentElement.classList.add('js');
   const foot = document.createElement('footer'); foot.className = 'site-foot';
   foot.innerHTML = `<div class="wrap"><div class="cols">
     <div><a class="logo" href="index.html" style="color:#fff">${LOGO()}</a><p style="margin-top:16px;max-width:34ch">Rodinná stavebná firma. Montované aj murované domy na kľúč, hrubé stavby a jednotlivé stavebné práce.</p></div>
-    <div><h4>Domy</h4><a href="katalog.html">Katalóg domov</a><a href="planovac.html">Naplánujte si dom</a><a href="index.html#svojpomocne">Svojpomocné dokončenie</a></div>
+    <div><h4>Domy</h4><a href="katalog.html">Katalóg domov</a><a href="planovac.html">Naplánujte si dom</a><a href="index.html#svojpomocne">Svojpomocné dokončenie</a><a href="prerabky.html">Prerábky domov</a></div>
     <div><h4>Firma</h4><a href="index.html#postup">Ako staviame</a><a href="index.html#typy">Montované a murované</a><a href="kontakt.html">Kontakt</a></div>
     <div><h4>Kontakt</h4><a href="tel:${FIRMA.telefon.replace(/\s/g, '')}">${esc(FIRMA.telefon)}</a><a href="mailto:${FIRMA.email}">${esc(FIRMA.email)}</a><span>${esc(FIRMA.region)}</span></div></div>
     <div class="bottom"><span>© ${new Date().getFullYear()} domy.sk</span><span>Ceny sú orientačné. Vizualizácie sú ilustračné.</span></div></div>`;

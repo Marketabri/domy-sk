@@ -8,7 +8,8 @@
     plocha: '<path d="M6 9 H38 M9 9v17h26V9"/>', pultova: '<path d="M5 14 L39 5 M9 13v13h26V8"/>'
   };
   const saved = Vyber.get().plan || {};
-  const ext = Object.assign({ w: 14, d: 10, floors: 1, roof: 'sedlova', wall: WALLS[0][0], roofCol: ROOFC[0][0], garage: false, terrace: true, glass: true, wood: true }, saved.ext || {});
+  const ext0 = Object.assign({ w: 14, d: 10, floors: 1, roof: 'sedlova', wall: WALLS[0][0], roofCol: ROOFC[0][0], garage: false, terrace: true, glass: true, wood: true }, saved.ext || {});
+  const ext = Object.assign(ext0, { floors: 1 }); if (saved.layout && saved.layout.floors && saved.layout.floors.length > 1) saved.layout = null;
   const rooms = {}; MIESTNOSTI.forEach(m => rooms[m.k] = Object.assign({ pocet: m.pocet, m2: m.m2, typ: m.typ ? m.typ[0][0] : null, moznosti: [] }, (saved.rooms || {})[m.k] || {}));
   let notes = saved.notes || '';
   const n1 = x => String(+x.toFixed(1)).replace('.', ',');
@@ -39,7 +40,6 @@
   $('#rotL').onclick = () => view && view.setView(view.az - Math.PI / 4);
   $('#rotR').onclick = () => view && view.setView(view.az + Math.PI / 4);
   function extUpdate() {
-    $$('#floors button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === ext.floors));
     $$('#roofs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ext.roof));
     $$('#wall button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ext.wall));
     $$('#roofCol button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ext.roofCol));
@@ -50,7 +50,7 @@
   }
   let raf = 0; const later = () => { touched = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(extUpdate); };
   const pick = (sel, key, num) => $(sel).onclick = e => { const b = e.target.closest('button'); if (b) { ext[key] = num ? +b.dataset.v : b.dataset.v; later(); } };
-  pick('#floors', 'floors', true); pick('#roofs', 'roof'); pick('#wall', 'wall'); pick('#roofCol', 'roofCol');
+  pick('#roofs', 'roof'); pick('#wall', 'wall'); pick('#roofCol', 'roofCol');
   $('#extras').onclick = e => { const b = e.target.closest('.tg'); if (b) { ext[b.dataset.k] = !ext[b.dataset.k]; later(); } };
   $('#w').oninput = e => { ext.w = +e.target.value; later(); }; $('#d').oninput = e => { ext.d = +e.target.value; later(); };
 
@@ -85,7 +85,7 @@
     ensureLayout();
     $('#pdFloors').hidden = layout.floors.length < 2;
     $('#pdFloors').innerHTML = layout.floors.map((_, i) => `<button data-v="${i}" aria-pressed="${i === fl}">${i ? 'Poschodie' : 'Prízemie'}</button>`).join('');
-    $('#pdAdd').innerHTML = Object.values(P.TYPES).filter(t => t.k !== 'schody' || ext.floors === 2).map(t => `<button type="button" data-k="${t.k}">${t.foto ? `<img src="img/foto/${t.foto}.jpg" alt="" loading="lazy" onerror="this.remove()">` : '<span class="ph0">+</span>'}<span>${t.n}</span></button>`).join('');
+    $('#pdAdd').innerHTML = Object.values(P.TYPES).filter(t => t.k !== 'schody').map(t => `<button type="button" data-k="${t.k}">${t.foto ? `<img src="img/foto/${t.foto}.jpg" alt="" loading="lazy" onerror="this.remove()">` : '<span class="ph0">+</span>'}<span>${t.n}</span></button>`).join('');
     draw();
   }
   $('#pdFloors').onclick = e => { const b = e.target.closest('button'); if (!b) return; fl = +b.dataset.v; selId = null; $$('#pdFloors button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); };
@@ -177,7 +177,7 @@
   function roomRows() { return layout.floors.map((rs, i) => ({ f: layout.floors.length > 1 ? (i ? 'Poschodie' : 'Prízemie') : '', rs })); }
   function extLines() {
     const ex = EXTRAS.filter(([k]) => ext[k]).map(([, n]) => n);
-    return [['Typ', ext.floors === 2 ? 'Poschodový dom' : 'Bungalov'], ['Vonkajšie rozmery', `${n1(ext.w)} × ${n1(ext.d)} m (zastavaná ≈ ${Math.round(ext.w * ext.d)} m²)`],
+    return [['Typ', 'Bungalov (jednopodlažný dom)'], ['Vonkajšie rozmery', `${n1(ext.w)} × ${n1(ext.d)} m (zastavaná ≈ ${Math.round(ext.w * ext.d)} m²)`],
       ['Strecha', `${STRECHY[ext.roof]}, ${ROOFC.find(x => x[0] === ext.roofCol)[1].toLowerCase()}`], ['Fasáda', WALLS.find(x => x[0] === ext.wall)[1]], ['Doplnky', ex.length ? ex.join(', ') : 'žiadne']];
   }
   function extra(r) { const t = P.TYPES[r.k] || {}; return [t.typ ? (t.typ.find(x => x[0] === r.typ) || [, ''])[1] : '', ...(t.moznosti || []).filter(o => (r.opt || []).includes(o[0])).map(o => o[1]), r.open ? 'otvorený priestor' : ''].filter(Boolean).join(', '); }
