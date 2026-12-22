@@ -287,7 +287,7 @@ window.Pudorys = (function () {
     canvas.addEventListener('pointermove', e => { if (!down) return; az = down.az - (e.clientX - down.x) / 180; el = Math.max(.25, Math.min(1.45, down.el + (e.clientY - down.y) / 220)); dirty = true; });
     ['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => down = null));
     function loop() { if (!running) return; if (dirty) render(); requestAnimationFrame(loop); } if (!o.fixed) requestAnimationFrame(loop);
-    return { set, render, rotate(d) { az += d; dirty = true; }, start() { if (!running) { running = true; requestAnimationFrame(loop); } }, stop() { running = false; }, snapshot(w = 1600, h = 1000) { const ow = canvas.width, oh = canvas.height; R.setSize(w, h, false); cam.aspect = w / h; render(); const d = canvas.toDataURL('image/jpeg', .9); R.setSize(ow, oh, false); dirty = true; return d; } };
+    return { dispose() { running = false; try { R.dispose(); R.forceContextLoss(); } catch (e) {} }, set, render, rotate(d) { az += d; dirty = true; }, start() { if (!running) { running = true; requestAnimationFrame(loop); } }, stop() { running = false; }, snapshot(w = 1600, h = 1000) { const ow = canvas.width, oh = canvas.height; R.setSize(w, h, false); cam.aspect = w / h; render(); const d = canvas.toDataURL('image/jpeg', .9); R.setSize(ow, oh, false); dirty = true; return d; } };
   }
 
   return { TYPES, auto, program, analyze, svg, view3D, OW, sn, nid, n1 };

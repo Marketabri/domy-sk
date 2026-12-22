@@ -175,6 +175,7 @@
   }
 
   /* ---------- 3. súhrn ---------- */
+  function snap3D() { const c = document.createElement('canvas'); c.width = 1600; c.height = 1000; c.style.cssText = 'position:fixed;left:-9999px;width:1600px;height:1000px'; document.body.appendChild(c); const v = P.view3D(c, { fixed: true }); v.set(L(0)); const d = v.snapshot(1600, 1000); v.dispose(); c.remove(); return d; }
   function roomRows() { return layout.floors.map((rs, i) => ({ f: layout.floors.length > 1 ? (i ? 'Poschodie' : 'Prízemie') : '', rs })); }
   function extLines() {
     const ex = EXTRAS.filter(([k]) => ext[k]).map(([, n]) => n);
@@ -190,7 +191,7 @@
     ensureLayout(); $('#notes').value = notes;
     const plans = layout.floors.map((rs, i) => { const o = P.svg(L(i), { pid: 's' + i }); return `<figure class="plan"><figcaption>${layout.floors.length > 1 ? (i ? 'Poschodie' : 'Prízemie') : 'Pôdorys'}<span>${n1(ext.w)} × ${n1(ext.d)} m</span></figcaption><svg viewBox="${o.vb.join(' ')}" role="img" aria-label="Pôdorys">${o.inner}</svg></figure>`; }).join('');
     let snap = '';
-    try { const c = document.createElement('canvas'); c.width = 1600; c.height = 1000; c.style.cssText = 'position:fixed;left:-9999px;width:1600px;height:1000px'; document.body.appendChild(c); const v = P.view3D(c, { fixed: true }); v.set(L(0)); snap = v.snapshot(1600, 1000); c.remove(); } catch (e) {}
+    try { snap = lastSnap = snap3D(); } catch (e) {}
     $('#summary').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2 style="font-size:clamp(26px,3vw,36px)">Váš plán domu</h2><span class="note">${new Date().toLocaleDateString('sk-SK')} · domy.sk</span></div>
       <div class="sum-plans">${plans}</div>
       ${snap ? `<figure class="plan"><figcaption>3D pohľad${layout.floors.length > 1 ? ' – prízemie' : ''}</figcaption><img src="${snap}" alt="3D pohľad do domu" style="width:100%;border-radius:12px;background:#eef1f3"></figure>` : ''}
@@ -201,7 +202,77 @@
   }
   $('#notes').addEventListener('input', e => { notes = e.target.value; save(true); });
   $('#send').addEventListener('click', () => save(true));
+  /* ---------- PDF a tlač ---------- */
+  const inArtifact = !!window.claude;
+  if (inArtifact) $('#print').hidden = true;
   $('#print').onclick = () => { try { window.print(); } catch (e) {} };
+  let lastSnap = '';
+  function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  async function jsPDFlib() {
+    if (window.jspdf) return window.jspdf.jsPDF;
+    try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); } catch (e) { await loadScript('js/vendor/jspdf.umd.min.js'); }
+    return window.jspdf.jsPDF;
+  }
+  function svgImage(i) {
+    const o = P.svg(L(i), { pid: 'p' + i }), w = 2000, h = Math.round(w * o.vb[3] / o.vb[2]);
+    const src = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${o.vb.join(' ')}" width="${w}" height="${h}"><rect x="${o.vb[0]}" y="${o.vb[1]}" width="${o.vb[2]}" height="${o.vb[3]}" fill="#fff"/>${o.inner}</svg>`;
+    return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); });
+  }
+  const imgFrom = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+  async function buildPdf() {
+    ensureLayout(); try { await document.fonts.ready; } catch (e) {}
+    const PW = 1240, PH = 1754, M = 80, pages = [];
+    const page = () => { const c = document.createElement('canvas'); c.width = PW; c.height = PH; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, PW, PH); pages.push(c); return x; };
+    const head = x => {
+      x.save(); x.translate(M, 52); x.strokeStyle = '#121614'; x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(4, 24); x.lineTo(24, 6); x.lineTo(44, 24); x.stroke(); x.strokeStyle = '#d0532f'; x.beginPath(); x.moveTo(13, 32); x.lineTo(24, 22); x.lineTo(35, 32); x.stroke();
+      x.strokeStyle = '#121614'; x.beginPath(); x.moveTo(7, 42); x.lineTo(41, 42); x.stroke();
+      x.font = '700 32px Sora, Inter, Arial, sans-serif'; x.fillStyle = '#121614'; x.fillText('domy', 56, 36); const w = x.measureText('domy').width; x.fillStyle = '#d0532f'; x.fillText('.sk', 56 + w, 36); x.restore();
+      x.font = '500 20px Inter, Arial, sans-serif'; x.fillStyle = '#666d69'; x.textAlign = 'right'; x.fillText('Plán domu · ' + new Date().toLocaleDateString('sk-SK'), PW - M, 88); x.textAlign = 'left';
+      x.fillStyle = '#e1ddd4'; x.fillRect(M, 118, PW - 2 * M, 2);
+    };
+    const foot = (x, n, t) => { x.font = '400 17px Inter, Arial, sans-serif'; x.fillStyle = '#8a8f8c'; x.fillText('Orientačný plán na konzultáciu. Presnú dispozíciu a statiku navrhne projektant.', M, PH - 50); x.textAlign = 'right'; x.fillText(n + ' / ' + t, PW - M, PH - 50); x.textAlign = 'left'; };
+    const fit = (x, im, y, maxH) => { const w = PW - 2 * M, s = Math.min(w / im.width, maxH / im.height), dw = im.width * s, dh = im.height * s; x.drawImage(im, M + (w - dw) / 2, y, dw, dh); return y + dh; };
+    // strana 1: pôdorys a 3D
+    let x = page(); head(x);
+    x.font = '700 44px Sora, Inter, Arial, sans-serif'; x.fillStyle = '#121614'; x.fillText('Váš plán domu', M, 190);
+    x.font = '500 22px Inter, Arial, sans-serif'; x.fillStyle = '#3a403d'; x.fillText(`Bungalov ${n1(ext.w)} × ${n1(ext.d)} m · strecha ${STRECHY[ext.roof].toLowerCase()}`, M, 228);
+    let y = fit(x, await svgImage(0), 260, 820) + 30;
+    if (!lastSnap) try { lastSnap = snap3D(); } catch (e) {}
+    if (lastSnap) { x.font = '600 22px Inter, Arial, sans-serif'; x.fillStyle = '#121614'; x.fillText('3D pohľad', M, y + 10); fit(x, await imgFrom(lastSnap), y + 30, PH - y - 130); }
+    // strana 2+: tabuľky
+    const rows = [['Exteriér', null], ...extLines(), ['Miestnosti · spolu ' + Math.round(layout.floors[0].reduce((s, r) => s + r.w * r.h, 0)) + ' m²', null],
+      ...layout.floors[0].map(r => [r.n + (extra(r) ? ' – ' + extra(r) : ''), `${P.n1(r.w * r.h)} m²  (${P.n1(r.w)} × ${P.n1(r.h)} m)`])];
+    x = page(); head(x); y = 180;
+    const wrap = (t, maxW, font) => { x.font = font; const out = []; let line = ''; String(t).split(' ').forEach(w => { const tt = line ? line + ' ' + w : w; if (x.measureText(tt).width > maxW && line) { out.push(line); line = w; } else line = tt; }); out.push(line); return out; };
+    rows.forEach(([a, b]) => {
+      if (b === null) { if (y > PH - 220) { x = page(); head(x); y = 180; } y += 20; x.font = '700 26px Sora, Inter, Arial, sans-serif'; x.fillStyle = '#121614'; x.fillText(a, M, y); y += 22; x.fillStyle = '#d0532f'; x.fillRect(M, y - 8, 60, 3); y += 18; return; }
+      const la = wrap(a, 640, '400 21px Inter, Arial, sans-serif'), lb = wrap(b, 400, '600 21px Inter, Arial, sans-serif'), hgt = Math.max(la.length, lb.length) * 28 + 20;
+      if (y + hgt > PH - 110) { x = page(); head(x); y = 180; }
+      x.font = '400 21px Inter, Arial, sans-serif'; x.fillStyle = '#3a403d'; la.forEach((t, i) => x.fillText(t, M, y + 26 + i * 28));
+      x.font = '600 21px Inter, Arial, sans-serif'; x.fillStyle = '#121614'; x.textAlign = 'right'; lb.forEach((t, i) => x.fillText(t, PW - M, y + 26 + i * 28)); x.textAlign = 'left';
+      y += hgt; x.fillStyle = '#e1ddd4'; x.fillRect(M, y - 4, PW - 2 * M, 1.5);
+    });
+    if (notes) { const ln = wrap(notes, PW - 2 * M, '400 21px Inter, Arial, sans-serif'); if (y + 80 + ln.length * 28 > PH - 110) { x = page(); head(x); y = 180; } y += 40; x.font = '700 26px Sora, Inter, Arial, sans-serif'; x.fillStyle = '#121614'; x.fillText('Poznámky', M, y); y += 20; x.font = '400 21px Inter, Arial, sans-serif'; x.fillStyle = '#3a403d'; ln.forEach((t, i) => x.fillText(t, M, y + 26 + i * 28)); }
+    pages.forEach((c, i) => foot(c.getContext('2d'), i + 1, pages.length));
+    const JsPDF = await jsPDFlib(), doc = new JsPDF({ unit: 'mm', format: 'a4', compress: true });
+    pages.forEach((c, i) => { if (i) doc.addPage(); doc.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, 210, 297); });
+    return doc.output('blob');
+  }
+  $('#pdf').onclick = async () => {
+    const b = $('#pdf'), msg = $('#pdfMsg'); b.disabled = true; b.textContent = 'Pripravujem PDF…'; msg.innerHTML = '';
+    try {
+      const blob = await buildPdf(), name = 'plan-domu-domy-sk.pdf';
+      const dl = inArtifact ? await window.claude.use('downloads') : null;
+      if (dl) { await dl.save({ filename: name, data: blob }); }
+      else if (inArtifact) throw { code: 'unavailable' };
+      else { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+      msg.innerHTML = '<p class="msg ok">PDF je pripravené.</p>';
+    } catch (e) {
+      msg.innerHTML = e && e.code === 'declined' ? '' : '<p class="msg err">PDF sa tu nepodarilo uložiť. Na zverejnenom webe to funguje aj s tlačou.</p>';
+    }
+    b.disabled = false; b.textContent = 'Stiahnuť plán ako PDF';
+  };
 
 
   /* ---------- návod ---------- */

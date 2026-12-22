@@ -93,7 +93,9 @@
         <aside class="box">
           <label class="f" style="display:grid;gap:8px;font-weight:600">Čo je pre vás dôležité?<textarea id="notes" rows="6" style="font:16px var(--body);padding:13px 15px;border-radius:12px;border:1.5px solid var(--line);width:100%" placeholder="Napríklad: pozemok svahovitý, chceme veľkú špajzu, kúpeľňa s oknom, krb v obývačke…"></textarea></label>
           <a class="btn" href="kontakt.html" id="send">Poslať plán a dohodnúť stretnutie</a>
-          <button class="btn ghost" id="print" type="button">Vytlačiť alebo uložiť ako PDF</button>
+          <button class="btn dark" id="pdf" type="button">Stiahnuť plán ako PDF</button>
+          <button class="btn ghost" id="print" type="button" style="color:var(--ink)">Vytlačiť</button>
+          <div id="pdfMsg" aria-live="polite"></div>
           <p class="note">Plán sa uloží vo vašom prehliadači, takže sa k nemu môžete vrátiť. Po odoslaní sa vám ozveme a prejdeme ho spolu.</p>
         </aside>
       </div>
