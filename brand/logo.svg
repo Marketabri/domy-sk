@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 48" width="420" height="96">
+  <title>domy.sk</title>
+  <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 24 L24 6 L44 24" stroke="#121614"/>
+    <path d="M13 32 L24 22 L35 32" stroke="#d0532f"/>
+    <path d="M7 42 H41" stroke="#121614"/>
+  </g>
+  <text x="56" y="36" font-family="Sora, 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="32" letter-spacing="-1.2" fill="#121614">domy<tspan fill="#d0532f">.sk</tspan></text>
+</svg>

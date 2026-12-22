@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>domy.sk – montované a murované domy na kľúč</title>
+<meta name="description" content="Rodinná stavebná firma s dlhoročnými skúsenosťami. Montované aj murované domy na kľúč, hrubé stavby a svojpomocné dokončenie. Navrhnite si dom online.">
+<link rel="icon" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="home" data-hero="dark">
+
+<section class="hero">
+  <div class="slides" id="slides">
+    <img class="on" src="img/foto/hero-1.jpg" alt="Moderný bungalov s dreveným obkladom pri západe slnka" fetchpriority="high">
+    <img src="img/foto/hero-2.jpg" alt="Moderný poschodový dom večer s rozsvietenými oknami" loading="lazy">
+    <img src="img/foto/hero-3.jpg" alt="Montáž obvodových panelov montovaného domu" loading="lazy">
+  </div>
+  <div class="wrap">
+    <span class="kicker">Rodinná stavebná firma</span>
+    <h1>Dom, ktorý si navrhnete s nami.</h1>
+    <p class="lead">Montované aj murované stavby. Máme za sebou dlhé roky na stavbách, preto vieme poradiť, čo si zvládnete sami a čo je lepšie nechať na nás.</p>
+    <div class="cta"><a class="btn" href="planovac.html">Naplánujte si dom</a><a class="btn ghost" href="katalog.html">Katalóg domov</a></div>
+    <div class="dots" id="dots" aria-label="Prepínanie fotiek"></div>
+    <div class="facts">
+      <div><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7 M5 10v10h14V10 M9 20v-6h6v6"/></svg>Montované domy</div>
+      <div><svg viewBox="0 0 24 24"><path d="M3 6h8v4H3z M13 6h8v4h-8z M3 12h5v4H3z M10 12h8v4h-8z M3 18h8v2H3z M13 18h8v2h-8z"/></svg>Murované stavby</div>
+      <div><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9 M17 6l2 2 M15 8l2 2"/></svg>Domy na kľúč</div>
+      <div><svg viewBox="0 0 24 24"><path d="M14 4l6 6-3 3-6-6z M11 7L4 14l6 6 7-7"/></svg>Svojpomocné dokončenie</div>
+    </div>
+  </div>
+  <span class="cap">Ilustračné fotografie</span>
+</section>
+
+<section class="band" id="navrh">
+  <div class="wrap plan-teaser">
+    <div class="collage reveal">
+      <img src="img/foto/obyvacka.jpg" alt="Ilustračná fotka – obývačka s východom na terasu" loading="lazy">
+      <img src="img/foto/kuchyna.jpg" alt="Ilustračná fotka – kuchyňa s jedálňou" loading="lazy">
+      <img src="img/foto/kupelna.jpg" alt="Ilustračná fotka – kúpeľňa" loading="lazy">
+    </div>
+    <div class="reveal">
+      <span class="kicker">Plánovač domu</span>
+      <h2 style="margin-top:14px">Naplánujte si dom ešte pred projektantom</h2>
+      <p class="lead" style="margin-top:16px">Poskladajte si dom zvonku aj zvnútra. Vyberte veľkosť, strechu a doplnky, potom kuchyňu, obývačku, kúpeľne a izby. S hotovým plánom si sadneme a prejdeme ho spolu.</p>
+      <ol class="pt-steps">
+        <li><div><b>Exteriér</b><span>Rozmery, podlažia, typ strechy, farby, garáž, terasa.</span></div></li>
+        <li><div><b>Interiér</b><span>Počet a veľkosť izieb, kúpeľní, typ kuchyne, šatník, špajza.</span></div></li>
+        <li><div><b>Súhrn</b><span>Prehľad so schémou dispozície. Pošlete nám ho alebo si ho vytlačíte.</span></div></li>
+      </ol>
+      <a class="btn" href="planovac.html">Začať plánovať</a>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head split reveal">
+      <div><span class="kicker">Katalóg</span><h2 style="margin-top:14px">Domy, ktoré si môžete vybrať hneď</h2></div>
+      <div style="display:grid;gap:18px;justify-items:start"><p class="lead">Každý dom upravíme podľa vášho pozemku a predstáv. Kliknite na dom a pozrite si detaily a orientačnú cenu.</p><a class="btn dark sm" href="katalog.html">Celý katalóg</a></div>
+    </div>
+    <div class="grid reveal" id="teaser"></div>
+  </div>
+</section>
+
+<section class="band dark" id="svojpomocne">
+  <div class="wrap diy">
+    <div class="reveal">
+      <span class="kicker">Svojpomocne</span>
+      <h2 style="margin:14px 0 20px">Časť stavby si urobte sami. My postavíme zvyšok.</h2>
+      <p class="lead">Chcete si sami postaviť základy, urobiť rozvody, sadrokartón alebo podlahy? Pokojne. Ľubovoľnú časť alebo etapu domu si môžete dokončiť vlastnými silami. Vyberte, čo zvládnete, a cenu upravíme po spoločnej dohode.</p>
+      <div class="meter" aria-hidden="true"><i id="diyMeter" style="width:0"></i></div>
+      <div class="diy-bar"><span class="cnt" id="diyCnt"></span><a class="btn" href="kontakt.html" id="sendDiy">Poslať výber</a></div>
+    </div>
+    <div class="diy-list reveal" id="diy" role="group" aria-label="Etapy stavby"></div>
+  </div>
+</section>
+
+<section class="band" id="typy">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">Čo staviame</span><h2>Montované aj murované. Podľa toho, čo vám sedí.</h2></div>
+    <div class="types reveal">
+      <article class="type"><img src="img/foto/hero-3.jpg" alt="Montáž montovaného domu z dielcov" loading="lazy"><div><h3 style="font-size:26px">Montované domy</h3><p>Rýchla a suchá výstavba z dielcov. Vhodné pre tých, ktorí chcú bývať čo najskôr.</p><a class="btn sm" href="katalog.html" style="justify-self:start;margin-top:8px">Katalóg domov</a></div></article>
+      <article class="type"><img src="img/foto/murovana.jpg" alt="Murovaná stavba z keramických tvárnic" loading="lazy"><div><h3 style="font-size:26px">Murované stavby</h3><p>Klasická murovaná stavba – dom, prístavba alebo garáž. Postavíme podľa vášho projektu.</p><a class="btn sm" href="kontakt.html" style="justify-self:start;margin-top:8px">Dohodnúť stavbu</a></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="postup" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">Ako staviame</span><h2>Od prvého stretnutia po kľúče</h2></div>
+    <div class="steps reveal">
+      <div class="step"><h3>Konzultácia</h3><p>Prejdeme si vaše predstavy, pozemok a rozpočet. Poradíme, čo sa oplatí urobiť svojpomocne.</p></div>
+      <div class="step"><h3>Návrh a cena</h3><p>Pripravíme návrh domu a cenovú ponuku presne podľa toho, čo bude robiť firma a čo vy.</p></div>
+      <div class="step"><h3>Stavba</h3><p>Staviame podľa dohodnutého harmonogramu. O priebehu vás priebežne informujeme.</p></div>
+      <div class="step"><h3>Odovzdanie</h3><p>Dom odovzdáme v dohodnutom stupni – ako hrubú stavbu alebo na kľúč.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap"><div class="cta-band reveal"><div><h2>Poďme sa porozprávať o vašom dome</h2><p>Napíšte nám, čo plánujete. Ozveme sa vám a dohodneme si stretnutie.</p></div><a class="btn" href="kontakt.html">Kontaktovať nás</a></div></div>
+</section>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script src="js/index.js"></script>
+</body>
+</html>

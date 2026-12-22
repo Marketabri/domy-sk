@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kontakt – domy.sk</title>
+<meta name="description" content="Napíšte nám, čo plánujete postaviť. Ozveme sa vám.">
+<link rel="icon" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="kontakt">
+<section class="page-hero"><div class="wrap">
+  <nav class="crumbs"><a href="index.html">Úvod</a> / Kontakt</nav>
+  <h1>Napíšte nám, ozveme sa vám</h1>
+  <p class="lead" style="margin-top:16px">Vyplňte krátky formulár. Správa nám príde e-mailom a čo najskôr sa vám ozveme, aby sme dohodli ďalší postup.</p>
+</div></section>
+<section class="band" style="padding-top:24px"><div class="wrap contact">
+  <div class="info">
+    <div class="it"><span class="ic" id="i1"></span><div><small>Telefón</small><b id="tel"></b></div></div>
+    <div class="it"><span class="ic" id="i2"></span><div><small>E-mail</small><b id="mail"></b></div></div>
+    <div class="it"><span class="ic" id="i3"></span><div><small>Kde staviame</small><b id="reg"></b></div></div>
+    <div class="sel" id="sel" hidden></div>
+  </div>
+  <form class="box f" id="form" novalidate>
+    <label>Meno a priezvisko<input name="meno" autocomplete="name" required></label>
+    <label>Telefón<input name="telefon" type="tel" autocomplete="tel" required></label>
+    <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+    <label>Obec stavby<input name="obec" autocomplete="address-level2"></label>
+    <label class="full">Mám záujem o
+      <select name="zaujem"><option>Montovaný dom z katalógu</option><option>Dom podľa môjho návrhu</option><option>Murovanú stavbu</option><option>Hrubú stavbu so svojpomocným dokončením</option><option>Len niektoré stavebné práce</option><option>Iné</option></select></label>
+    <label class="full">Správa<textarea name="sprava" rows="5" placeholder="Napíšte, čo plánujete, kedy chcete začať stavať a či už máte pozemok."></textarea></label>
+    <label class="chk full"><input type="checkbox" name="suhlas" required>Súhlasím so spracovaním osobných údajov na účel odpovede na môj dopyt.</label>
+    <div class="full" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="send">Odoslať správu</button><span class="note">Polia meno, telefón a e-mail sú povinné.</span></div>
+    <div class="full" id="out" aria-live="polite"></div>
+  </form>
+</div></section>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+  $('#i1').innerHTML = IC.phone; $('#i2').innerHTML = IC.mail; $('#i3').innerHTML = IC.pin;
+  $('#tel').textContent = FIRMA.telefon; $('#mail').textContent = FIRMA.email; $('#reg').textContent = FIRMA.region;
+
+  function vyber() {
+    const v = Vyber.get(), r = [];
+    if (v.dom) r.push(['Vybraný dom', v.dom.text]);
+    if (v.plan && v.plan.text) r.push(['Plán domu', v.plan.text]);
+    if (v.diy && v.diy.length) r.push(['Svojpomocne urobím', ETAPY.filter(e => v.diy.includes(e.k)).map(e => e.n).join(', ')]);
+    return r;
+  }
+  function showSel() {
+    const r = vyber(), el = $('#sel'); el.hidden = !r.length;
+    el.innerHTML = '<b>Váš výber sa pošle so správou</b><ul>' + r.map(([a, b]) => `<li><strong>${a}:</strong> ${esc(b.length > 260 ? b.slice(0, 260) + '…' : b)}</li>`).join('') + '</ul><button type="button" id="clr">Vymazať výber</button>';
+    if (r.length) $('#clr').onclick = () => { try { localStorage.removeItem('domyVyber'); } catch (e) {} showSel(); };
+    const v = Vyber.get(), z = $('[name=zaujem]');
+    if (v.dom) z.value = 'Montovaný dom z katalógu'; else if (v.plan) z.value = 'Dom podľa môjho návrhu'; else if (v.diy && v.diy.length) z.value = 'Hrubú stavbu so svojpomocným dokončením';
+  }
+  showSel();
+
+  $('#form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, out = $('#out');
+    const bad = [...f.querySelectorAll('[required]')].filter(i => i.type === 'checkbox' ? !i.checked : !i.value.trim() || (i.type === 'email' && !/^\S+@\S+\.\S+$/.test(i.value)));
+    f.querySelectorAll('[required]').forEach(i => i.setAttribute('aria-invalid', bad.includes(i)));
+    if (bad.length) { out.innerHTML = '<div class="msg err">Doplňte prosím meno, telefón, platný e-mail a súhlas so spracovaním údajov.</div>'; bad[0].focus(); return; }
+    const data = Object.fromEntries(new FormData(f));
+    vyber().forEach(([a, b]) => data[a] = b);
+    data._subject = 'Nový dopyt z webu domy.sk – ' + data.meno; data._template = 'table'; data._captcha = 'false';
+    $('#send').disabled = true; $('#send').textContent = 'Odosielam…';
+    try {
+      const r = await fetch(FIRMA.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
+      if (!r.ok) throw new Error(r.status);
+      out.innerHTML = '<div class="msg ok">Ďakujeme, správa bola odoslaná. Čoskoro sa vám ozveme.</div>'; f.reset();
+    } catch (err) {
+      out.innerHTML = `<div class="msg err">Správu sa nepodarilo odoslať. Zavolajte nám prosím na ${esc(FIRMA.telefon)} alebo napíšte na ${esc(FIRMA.email)}.</div>`;
+    }
+    $('#send').disabled = false; $('#send').textContent = 'Odoslať správu';
+  });
+}
+</script>
+</body>
+</html>

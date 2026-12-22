@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detail domu – domy.sk</title>
+<link rel="icon" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="katalog">
+<section class="page-hero" style="padding-bottom:32px"><div class="wrap">
+  <nav class="crumbs"><a href="index.html">Úvod</a> / <a href="katalog.html">Katalóg domov</a> / <span id="crumb"></span></nav>
+  <h1 id="title">Dom</h1>
+</div></section>
+<section class="band" style="padding-top:8px"><div class="wrap">
+  <div class="detail">
+    <div class="gal">
+      <div class="main" id="main"><img id="mainImg" alt=""><button class="btn sm dark b3d" id="b3d">Otočiť v 3D</button></div>
+      <div class="thumbs" id="thumbs"></div>
+      <p class="note" style="margin-top:10px">Ilustračné fotografie a 3D vizualizácie. Pôdorys a presný vzhľad domu vám ukážeme pri konzultácii.</p>
+    </div>
+    <aside class="box">
+      <div><small class="note" id="priceLbl">Cena na kľúč, orientačne</small><div class="price" id="price"></div></div>
+      <div class="ctl" id="roofCtl"><span class="lbl" style="font-weight:600;font-size:15px;display:block;margin-bottom:10px">Strecha</span><div class="seg" id="roofSeg"></div></div>
+      <table class="params"><tbody id="params"></tbody></table>
+      <div><b style="font-family:var(--head)">Chcete si niečo urobiť sami?</b><p class="note" style="margin:4px 0 12px">Označte etapy, ktoré zvládnete. Cenu upravíme po dohode.</p><div class="diy-mini" id="diyMini"></div></div>
+      <a class="btn" href="kontakt.html" id="want">Mám záujem o tento dom</a>
+      <a class="btn ghost" href="planovac.html" style="color:var(--ink)">Naplánovať vlastný dom</a>
+      <p class="note">Ceny sú orientačné a spresníme ich podľa pozemku, výbavy a rozsahu prác.</p>
+    </aside>
+  </div>
+  <div style="margin-top:clamp(56px,7vw,96px)"><div class="sec-head"><h2>Ďalšie domy</h2></div><div class="grid" id="more"></div></div>
+</div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="js/vendor/three.min.js"><\/script>')</script>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script src="js/house3d.js"></script>
+<script>
+{
+  let h, roof, shot = 1, v3d = null;
+  const diy = new Set(Vyber.get().diy || []);
+  function load() {
+    h = DOMY.find(x => x.id === location.hash.slice(1)) || DOMY[0];
+    roof = Object.keys(h.ceny)[0]; shot = 1; if (v3d) { v3d.stop(); v3d = null; $('#main canvas')?.remove(); $('#b3d').textContent = 'Otočiť v 3D'; }
+    document.title = h.n + ' – domy.sk'; $('#title').textContent = h.n; $('#crumb').textContent = h.n;
+    $('#roofCtl').hidden = Object.keys(h.ceny).length < 2;
+    $('#roofSeg').innerHTML = Object.keys(h.ceny).map(r => `<button data-v="${r}">${STRECHY[r]}</button>`).join('');
+    $('#diyMini').innerHTML = ETAPY.map(e => `<button data-k="${e.k}">${e.n}</button>`).join('');
+    $('#more').innerHTML = DOMY.filter(x => x.id !== h.id).sort((a, b) => Math.abs(a.uzit - h.uzit) - Math.abs(b.uzit - h.uzit)).slice(0, 3).map(karta).join('');
+    draw(); scrollTo(0, 0);
+  }
+  function draw() {
+    const shots = [foto(h.id), img(h.id, roof, 1), img(h.id, roof, 2), ...Object.keys(h.ceny).filter(r => r !== roof).map(r => img(h.id, r, 1))];
+    const m = $('#mainImg'); m.onerror = () => { m.onerror = null; m.src = shots[1]; };
+    m.src = shots[shot - 1] || shots[0]; m.alt = shot === 1 ? `Ilustračná fotka – ${h.n}` : `3D vizualizácia – ${h.n}`;
+    $('#thumbs').innerHTML = shots.map((s, i) => `<button data-i="${i + 1}" aria-pressed="${i + 1 === shot}" aria-label="Obrázok ${i + 1}"><img src="${s}" alt="" loading="lazy" onerror="this.closest('button').remove()"></button>`).join('');
+    $('#price').textContent = eur(h.ceny[roof]);
+    $$('#roofSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === roof));
+    $('#params').innerHTML = [['Úžitková plocha', String(h.uzit).replace('.', ',') + ' m²'], ['Zastavaná plocha', String(h.zast).replace('.', ',') + ' m²'], ['Dispozícia', h.izby], ['Typ', 'Bungalov, montovaný'], ['Strecha', STRECHY[roof]]]
+      .map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('');
+    $$('#diyMini button').forEach(b => b.setAttribute('aria-pressed', diy.has(b.dataset.k)));
+    if (v3d) v3d.set(House3D.fromCatalog(h, roof));
+  }
+  $('#thumbs').onclick = e => { const b = e.target.closest('button'); if (b) { shot = +b.dataset.i; if (v3d) $('#b3d').click(); draw(); } };
+  $('#roofSeg').onclick = e => { const b = e.target.closest('button'); if (b) { roof = b.dataset.v; shot = 1; draw(); } };
+  $('#diyMini').onclick = e => { const b = e.target.closest('button'); if (!b) return; diy.has(b.dataset.k) ? diy.delete(b.dataset.k) : diy.add(b.dataset.k); Vyber.set('diy', [...diy]); draw(); };
+  $('#b3d').onclick = () => {
+    if (v3d) { v3d.stop(); v3d = null; $('#main canvas').remove(); $('#b3d').textContent = 'Otočiť v 3D'; return; }
+    const c = document.createElement('canvas'); c.setAttribute('aria-label', '3D model domu, otáčate ho ťahaním'); $('#main').insertBefore(c, $('#b3d'));
+    try { v3d = House3D.view(c, { drag: true, az: -.6, el: .2 }); v3d.set(House3D.fromCatalog(h, roof)); $('#b3d').textContent = 'Späť na obrázky'; } catch (e) { c.remove(); }
+  };
+  $('#want').addEventListener('click', () => Vyber.set('dom', { id: h.id, text: `${h.n}, ${STRECHY[roof].toLowerCase()} strecha (orientačne ${eur(h.ceny[roof])})` }));
+  addEventListener('hashchange', load);
+  load();
+}
+</script>
+</body>
+</html>

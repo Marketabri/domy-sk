@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naplánujte si dom – domy.sk</title>
+<meta name="description" content="Naplánujte si svoj dom: rozmery, strechu, doplnky aj miestnosti – kuchyňu, obývačku, kúpeľne a izby. Plán prejdete s nami ešte pred projektantom.">
+<link rel="icon" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="planovac">
+<section class="page-hero" style="padding-bottom:28px"><div class="wrap">
+  <nav class="crumbs"><a href="index.html">Úvod</a> / Naplánujte si dom</nav>
+  <h1>Naplánujte si svoj dom</h1>
+  <p class="lead" style="margin-top:16px">Skôr než pôjdete k projektantovi, poskladajte si dom podľa seba: veľkosť, strechu, doplnky aj miestnosti. Plán potom prejdeme spolu a doladíme, čo je potrebné.</p>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-s="1"><b>1</b>Exteriér</button>
+    <button role="tab" data-s="2"><b>2</b>Interiér</button>
+    <button role="tab" data-s="3"><b>3</b>Súhrn</button>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:20px">
+  <div class="wrap">
+    <!-- KROK 1: exteriér -->
+    <div class="step-pane" id="s1">
+      <div class="cfg">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="cfg3d" aria-label="3D model navrhnutého domu, otáčate ho ťahaním"></canvas>
+            <span class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 12h8M8 12l3-3M8 12l3 3M16 12l-3-3M16 12l-3 3"/></svg>Ťahaním dom otočíte</span>
+            <div class="views"><button id="rotL" aria-label="Otočiť doľava"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="rotR" aria-label="Otočiť doprava"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
+          </div>
+          <div class="sum">
+            <div class="grp"><div><div class="k">Zastavaná plocha</div><div class="v" id="sZast">–</div></div><div><div class="k">Úžitková plocha (odhad)</div><div class="v" id="sArea">–</div></div></div>
+            <button class="btn" data-go="2">Pokračovať na interiér</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ctl"><span class="lbl">Podlažia</span><div class="seg" id="floors"><button data-v="1">Bungalov</button><button data-v="2">Poschodový</button></div></div>
+          <div class="ctl"><label for="w">Dĺžka domu <output id="wO"></output></label><input type="range" id="w" min="8" max="22" step="0.5"></div>
+          <div class="ctl"><label for="d">Hĺbka domu <output id="dO"></output></label><input type="range" id="d" min="6" max="14" step="0.5"></div>
+          <div class="ctl"><span class="lbl">Strecha</span><div class="roofs" id="roofs"></div></div>
+          <div class="ctl"><span class="lbl">Fasáda</span><div class="sw" id="wall"></div></div>
+          <div class="ctl"><span class="lbl">Farba strechy</span><div class="sw" id="roofCol"></div></div>
+          <div class="ctl"><span class="lbl">Doplnky</span><div class="toggles" id="extras"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KROK 2: interiér -->
+    <div class="step-pane" id="s2" hidden>
+      <div class="plan-top">
+        <div class="fit" aria-live="polite">
+          <div class="fit-row"><span>Miestnosti spolu <b id="fRooms"></b></span><span>Úžitková plocha domu <b id="fHouse"></b></span></div>
+          <div class="meter light"><i id="fMeter"></i></div>
+          <p id="fMsg" class="fit-msg"></p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <div class="rooms" id="rooms"></div>
+        <aside class="plan-side">
+          <div class="box" style="gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><b style="font-family:var(--head)">Schéma dispozície</b><span class="note">orientačná</span></div>
+            <div id="plans"></div>
+            <p class="note">Schéma len ukazuje, ako sa miestnosti zmestia do domu. Presnú dispozíciu navrhne projektant.</p>
+          </div>
+          <button class="btn" data-go="3" style="width:100%">Pokračovať na súhrn</button>
+        </aside>
+      </div>
+    </div>
+
+    <!-- KROK 3: súhrn -->
+    <div class="step-pane" id="s3" hidden>
+      <div class="detail">
+        <div class="box" id="summary"></div>
+        <aside class="box">
+          <label class="f" style="display:grid;gap:8px;font-weight:600">Čo je pre vás dôležité?<textarea id="notes" rows="6" style="font:16px var(--body);padding:13px 15px;border-radius:12px;border:1.5px solid var(--line);width:100%" placeholder="Napríklad: pozemok svahovitý, chceme veľkú špajzu, kúpeľňa s oknom, krb v obývačke…"></textarea></label>
+          <a class="btn" href="kontakt.html" id="send">Poslať plán a dohodnúť stretnutie</a>
+          <button class="btn ghost" id="print" type="button">Vytlačiť alebo uložiť ako PDF</button>
+          <p class="note">Plán sa uloží vo vašom prehliadači, takže sa k nemu môžete vrátiť. Po odoslaní sa vám ozveme a prejdeme ho spolu.</p>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="js/vendor/three.min.js"><\/script>')</script>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script src="js/house3d.js"></script>
+<script src="js/planovac.js"></script>
+</body>
+</html>

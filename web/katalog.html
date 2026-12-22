@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Katalóg domov – domy.sk</title>
+<meta name="description" content="Katalóg montovaných domov a bungalovov s orientačnými cenami na kľúč.">
+<link rel="icon" href="img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="katalog">
+<section class="page-hero"><div class="wrap">
+  <nav class="crumbs"><a href="index.html">Úvod</a> / Katalóg domov</nav>
+  <h1>Katalóg domov</h1>
+  <p class="lead" style="margin-top:16px">Vyberte si dom a kliknutím otvoríte jeho detail. Každý projekt upravíme podľa pozemku a vašich požiadaviek. Postavíme ho na kľúč alebo len v tom rozsahu, ktorý potrebujete.</p>
+</div></section>
+<section class="band" style="padding-top:24px"><div class="wrap">
+  <div class="filters">
+    <div class="seg" id="fRoof" role="group" aria-label="Strecha"><button data-v="">Všetky strechy</button><button data-v="sedlova">Sedlová</button><button data-v="valbova">Valbová</button></div>
+    <div class="seg" id="fSize" role="group" aria-label="Plocha"><button data-v="">Všetky</button><button data-v="0-80">do 80 m²</button><button data-v="80-110">80–110 m²</button><button data-v="110-999">nad 110 m²</button></div>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px">Zoradiť <select id="sort"><option value="cena">od najlacnejšieho</option><option value="-cena">od najdrahšieho</option><option value="plocha">podľa plochy</option></select></label>
+  </div>
+  <div class="grid" id="list"></div>
+  <p class="note" style="margin-top:28px">Ceny sú orientačné ceny domu na kľúč a pred podpisom zmluvy ich spresníme. Obrázky sú ilustračné vizualizácie.</p>
+</div></section>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+  const f = { roof: '', size: '', sort: 'cena' };
+  function draw() {
+    let l = DOMY.filter(h => !f.roof || h.ceny[f.roof]);
+    if (f.size) { const [a, b] = f.size.split('-').map(Number); l = l.filter(h => h.uzit >= a && h.uzit < b); }
+    const k = f.sort.replace('-', ''), dir = f.sort[0] === '-' ? -1 : 1;
+    l.sort((x, y) => dir * (k === 'cena' ? najnizsia(x) - najnizsia(y) : x.uzit - y.uzit));
+    $('#list').innerHTML = l.length ? l.map(karta).join('') : '<div class="empty">Tomuto výberu nezodpovedá žiadny dom. Skúste iný filter alebo si <a href="index.html#navrh">navrhnite vlastný dom</a>.</div>';
+    $$('#fRoof button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === f.roof));
+    $$('#fSize button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === f.size));
+  }
+  $('#fRoof').onclick = e => { const b = e.target.closest('button'); if (b) { f.roof = b.dataset.v; draw(); } };
+  $('#fSize').onclick = e => { const b = e.target.closest('button'); if (b) { f.size = b.dataset.v; draw(); } };
+  $('#sort').onchange = e => { f.sort = e.target.value; draw(); };
+  draw();
+}
+</script>
+</body>
+</html>
