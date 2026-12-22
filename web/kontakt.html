@@ -18,21 +18,22 @@
 </div></section>
 <section class="band" style="padding-top:24px"><div class="wrap contact">
   <div class="info">
-    <div class="it"><span class="ic" id="i1"></span><div><small>Telefón</small><b id="tel"></b></div></div>
-    <div class="it"><span class="ic" id="i2"></span><div><small>E-mail</small><b id="mail"></b></div></div>
-    <div class="it"><span class="ic" id="i3"></span><div><small>Kde staviame</small><b id="reg"></b></div></div>
+    <div class="it"><span class="ic" id="i0"></span><div><small>Konateľ firmy</small><b id="kon"></b></div></div>
+    <div class="it"><span class="ic" id="i1"></span><div><small>Telefón</small><b><a id="tel"></a></b></div></div>
+    <div class="it" id="itMail"><span class="ic" id="i2"></span><div><small>E-mail</small><b id="mail"></b></div></div>
+    <div class="it" id="itReg"><span class="ic" id="i3"></span><div><small>Kde staviame</small><b id="reg"></b></div></div>
     <div class="sel" id="sel" hidden></div>
   </div>
   <form class="box f" id="form" novalidate>
     <label>Meno a priezvisko<input name="meno" autocomplete="name" required></label>
     <label>Telefón<input name="telefon" type="tel" autocomplete="tel" required></label>
-    <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+    <label><span>E-mail <span class="note">(nepovinné)</span></span><input name="email" type="email" autocomplete="email"></label>
     <label>Obec stavby<input name="obec" autocomplete="address-level2"></label>
     <label class="full">Mám záujem o
       <select name="zaujem"><option>Montovaný dom z katalógu</option><option>Dom podľa môjho návrhu</option><option>Murovanú stavbu</option><option>Hrubú stavbu so svojpomocným dokončením</option><option>Len niektoré stavebné práce</option><option>Iné</option></select></label>
     <label class="full">Správa<textarea name="sprava" rows="5" placeholder="Napíšte, čo plánujete, kedy chcete začať stavať a či už máte pozemok."></textarea></label>
     <label class="chk full"><input type="checkbox" name="suhlas" required>Súhlasím so spracovaním osobných údajov na účel odpovede na môj dopyt.</label>
-    <div class="full" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="send">Odoslať správu</button><span class="note">Polia meno, telefón a e-mail sú povinné.</span></div>
+    <div class="full" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="btn" type="submit" id="send">Odoslať správu</button><span class="note">Stačí meno a telefón, ozveme sa vám.</span></div>
     <div class="full" id="out" aria-live="polite"></div>
   </form>
 </div></section>
@@ -41,7 +42,10 @@
 <script>
 {
   $('#i1').innerHTML = IC.phone; $('#i2').innerHTML = IC.mail; $('#i3').innerHTML = IC.pin;
-  $('#tel').textContent = FIRMA.telefon; $('#mail').textContent = FIRMA.email; $('#reg').textContent = FIRMA.region;
+  $('#i0').innerHTML = IC.user; $('#kon').textContent = FIRMA.konatel;
+  $('#tel').textContent = FIRMA.telefon; $('#tel').href = FIRMA.telHref;
+  $('#mail').textContent = FIRMA.email; $('#itMail').hidden = !FIRMA.email;
+  $('#reg').textContent = FIRMA.region; $('#itReg').hidden = !FIRMA.region;
 
   function vyber() {
     const v = Vyber.get(), r = [];
@@ -62,19 +66,18 @@
   $('#form').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target, out = $('#out');
-    const bad = [...f.querySelectorAll('[required]')].filter(i => i.type === 'checkbox' ? !i.checked : !i.value.trim() || (i.type === 'email' && !/^\S+@\S+\.\S+$/.test(i.value)));
+    const bad = [...f.querySelectorAll('[required]')].filter(i => i.type === 'checkbox' ? !i.checked : !i.value.trim() || false);
     f.querySelectorAll('[required]').forEach(i => i.setAttribute('aria-invalid', bad.includes(i)));
-    if (bad.length) { out.innerHTML = '<div class="msg err">Doplňte prosím meno, telefón, platný e-mail a súhlas so spracovaním údajov.</div>'; bad[0].focus(); return; }
+    if (bad.length) { out.innerHTML = '<div class="msg err">Doplňte prosím meno, telefón a súhlas so spracovaním údajov.</div>'; bad[0].focus(); return; }
     const data = Object.fromEntries(new FormData(f));
     vyber().forEach(([a, b]) => data[a] = b);
-    data._subject = 'Nový dopyt z webu domy.sk – ' + data.meno; data._template = 'table'; data._captcha = 'false';
+    data._subject = 'Nový dopyt z webu domy.sk – ' + data.meno;
     $('#send').disabled = true; $('#send').textContent = 'Odosielam…';
     try {
-      const r = await fetch(FIRMA.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
-      if (!r.ok) throw new Error(r.status);
+      if (!await posliDopyt(data)) throw new Error('bez e-mailu');
       out.innerHTML = '<div class="msg ok">Ďakujeme, správa bola odoslaná. Čoskoro sa vám ozveme.</div>'; f.reset();
     } catch (err) {
-      out.innerHTML = `<div class="msg err">Správu sa nepodarilo odoslať. Zavolajte nám prosím na ${esc(FIRMA.telefon)} alebo napíšte na ${esc(FIRMA.email)}.</div>`;
+      out.innerHTML = `<div class="msg err">Správu sa teraz nepodarilo odoslať. ${zavolajteHTML()}</div>`;
     }
     $('#send').disabled = false; $('#send').textContent = 'Odoslať správu';
   });

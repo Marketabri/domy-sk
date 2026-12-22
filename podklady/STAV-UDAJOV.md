@@ -28,3 +28,10 @@ Stav: všetko nižšie je zatiaľ **ukážkové**. Po doplnení prepni [ ] na [x
 - [ ] Prihlásenie do WebHouse (majiteľ domény) – overiť dátum expirácie a zaplatiť doménu
 - [ ] Rozhodnúť hosting (odporúčané Cloudflare Pages / Netlify) a nastaviť DNS
 - [ ] Odosielanie formulára (Formspree alebo iné)
+
+
+## Aktualizácia 22. 12. 2026
+- [x] Konateľ: Anton Briš, tel. +421 915 366 371 (doplnené na celom webe)
+- [ ] Nový e-mail firmy – doplniť do `web/js/data.js` (FIRMA.email). Kým je prázdny, formuláre neodosielajú a zákazník dostane telefón konateľa.
+- [ ] Po doplnení e-mailu raz potvrdiť aktivačný e-mail od FormSubmit.
+- [ ] Región, kde firma stavia (FIRMA.region)
