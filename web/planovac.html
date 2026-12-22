@@ -20,10 +20,16 @@
     <button role="tab" data-s="2"><b>2</b>Interiér</button>
     <button role="tab" data-s="3"><b>3</b>Súhrn</button>
   </div>
+  <button type="button" class="help-btn" id="helpBtn" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>Ako na to?</button>
 </div></section>
 
 <section class="band" style="padding-top:20px">
   <div class="wrap">
+    <div class="guide" id="guide" hidden>
+      <div class="guide-head"><b id="gTitle"></b><button type="button" class="guide-x" id="gClose" aria-label="Zavrieť návod">×</button></div>
+      <ol class="guide-steps" id="gSteps"></ol>
+      <div class="guide-foot"><span class="note">Návod znova otvoríte tlačidlom „Ako na to?“ hore.</span><button type="button" class="btn sm" id="gOk">Rozumiem, ideme na to</button></div>
+    </div>
     <!-- KROK 1: exteriér -->
     <div class="step-pane" id="s1">
       <div class="cfg">

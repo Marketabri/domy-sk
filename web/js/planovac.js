@@ -24,6 +24,7 @@
     step = s; [1, 2, 3].forEach(i => $('#s' + i).hidden = i !== s);
     $$('#tabs button').forEach(b => { b.setAttribute('aria-selected', +b.dataset.s === s); });
     if (s === 2) drawRooms(); if (s === 3) drawSummary();
+    if (typeof showGuide === 'function') showGuide(s);
     if (s === 1 && view) view.setView();
     const top = $('#tabs').getBoundingClientRect().top + scrollY - 90; if (scrollY > top) scrollTo({ top, behavior: 'smooth' });
     if (history.replaceState) history.replaceState(null, '', '#krok' + s);
@@ -202,6 +203,46 @@
   $('#send').addEventListener('click', () => save(true));
   $('#print').onclick = () => { try { window.print(); } catch (e) {} };
 
+
+  /* ---------- návod ---------- */
+  const ICN = {
+    drag: '<path d="M8 12h8M8 12l3-3M8 12l3 3M16 12l-3-3M16 12l-3 3"/>',
+    slider: '<path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/>',
+    roof: '<path d="M3 12l9-7 9 7M6 10v9h12v-9"/>',
+    click: '<path d="M9 9l10 4-4 2-2 4z"/><path d="M5 3v3M3 5h3M8.5 4.5l-1.5 1.5"/>',
+    move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+    resize: '<rect x="4" y="4" width="16" height="16" rx="1"/><circle cx="20" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="20" cy="20" r="2"/>',
+    plus: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>',
+    cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/>',
+    print: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>',
+    send: '<path d="M4 12l16-8-6 16-2-7z"/>'
+  };
+  const GUIDE = {
+    1: ['Krok 1: vonkajší vzhľad domu', [
+      ['drag', 'Otáčajte domom', 'Chyťte model myšou alebo prstom a ťahajte do strán. Šípkami v rohu ho otočíte o kúsok.'],
+      ['slider', 'Nastavte rozmery', 'Posuvníkmi zmeníte dĺžku a hĺbku domu. Plocha sa prepočíta hneď.'],
+      ['roof', 'Vyberte strechu a farby', 'Kliknite na typ strechy, farbu fasády a strechy. Zaškrtnite garáž, terasu či veľké okná.'],
+      ['send', 'Pokračujte na interiér', 'Tlačidlom pod modelom prejdete k rozloženiu miestností.']]],
+    2: ['Krok 2: rozloženie miestností', [
+      ['click', 'Kliknite na miestnosť', 'Vyberiete ju a vpravo (na mobile pod pôdorysom) uvidíte jej rozmery a možnosti.'],
+      ['move', 'Presuňte ju', 'Ťahaním miestnosť posuniete tam, kde ju chcete mať. Šípky na klávesnici ju posúvajú po 10 cm.'],
+      ['resize', 'Zmeňte veľkosť', 'Chyťte krúžok na okraji alebo v rohu a ťahajte. Rozmery môžete zadať aj presne číslom.'],
+      ['plus', 'Pridajte alebo spojte', 'V zozname vpravo pridáte novú miestnosť. Voľba „Otvorený priestor“ spojí napríklad kuchyňu s obývačkou bez steny.'],
+      ['cube', 'Pozrite si dom v 3D', 'Tlačidlom „3D pohľad“ hore uvidíte dom zvnútra. Ťahaním ho otáčate a nakláňate.']]],
+    3: ['Krok 3: hotový plán', [
+      ['print', 'Vytlačte si plán', 'Pôdorys, 3D pohľad a zoznam miestností vytlačíte alebo uložíte ako PDF a prinesiete na stretnutie.'],
+      ['send', 'Pošlite nám ho', 'Doplňte poznámky a pošlite plán. Ozveme sa a prejdeme ho spolu, ešte pred projektantom.']]]
+  };
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem('domyNavod') || '{}'); } catch (e) {}
+  function showGuide(s, force) {
+    const g = $('#guide'); if (!force && seen[s]) { g.hidden = true; $('#helpBtn').setAttribute('aria-expanded', false); return; }
+    const [t, items] = GUIDE[s]; $('#gTitle').textContent = t;
+    $('#gSteps').innerHTML = items.map(([ic, h, p]) => `<li><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICN[ic]}</svg></span><div><b>${h}</b><p>${p}</p></div></li>`).join('');
+    g.hidden = false; $('#helpBtn').setAttribute('aria-expanded', true);
+  }
+  const hideGuide = () => { seen[step] = 1; try { localStorage.setItem('domyNavod', JSON.stringify(seen)); } catch (e) {} $('#guide').hidden = true; $('#helpBtn').setAttribute('aria-expanded', false); };
+  $('#gOk').onclick = hideGuide; $('#gClose').onclick = hideGuide;
+  $('#helpBtn').onclick = () => $('#guide').hidden ? (showGuide(step, true), $('#guide').scrollIntoView({ behavior: 'smooth', block: 'nearest' })) : hideGuide();
   extUpdate();
   go(/krok([123])/.test(location.hash) ? +location.hash.slice(-1) : 1);
 }
