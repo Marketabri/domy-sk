@@ -15,7 +15,7 @@
   const usable = () => ext.w * ext.d * ext.floors * .82;
   const roomsTotal = () => MIESTNOSTI.reduce((s, m) => s + rooms[m.k].pocet * rooms[m.k].m2, 0);
   let touched = !!saved.ext;
-  function save(force) { if (force) touched = true; if (!touched) return; Vyber.set('plan', { ext, rooms, notes, text: textSummary() }); }
+  function save(force) { if (force) touched = true; if (!touched) return; Vyber.set('plan', { ext, rooms, notes, layout, text: textSummary() }); }
 
   /* ---------- kroky ---------- */
   let step = 1, view = null;
@@ -54,111 +54,149 @@
   $('#extras').onclick = e => { const b = e.target.closest('.tg'); if (b) { ext[b.dataset.k] = !ext[b.dataset.k]; later(); } };
   $('#w').oninput = e => { ext.w = +e.target.value; later(); }; $('#d').oninput = e => { ext.d = +e.target.value; later(); };
 
-  /* ---------- 2. interiér ---------- */
-  function roomCard(m) {
-    const r = rooms[m.k], on = r.pocet > 0;
-    return `<article class="room${on ? '' : ' off'}" data-k="${m.k}">
-      ${m.foto ? `<div class="rph"><img src="img/foto/${m.foto}.jpg" alt="Ilustračná fotka – ${m.n.toLowerCase()}" loading="lazy" onerror="this.parentNode.classList.add('nofoto');this.remove()"></div>` : ''}
-      <div class="rbd">
-        <div class="rhead"><h3>${m.n}</h3>
-          <div class="stepper" role="group" aria-label="Počet – ${m.n}"><button data-a="minus" aria-label="Menej" ${r.pocet <= m.min ? 'disabled' : ''}>−</button><output>${r.pocet}</output><button data-a="plus" aria-label="Viac" ${r.pocet >= m.max ? 'disabled' : ''}>+</button></div></div>
-        ${on ? `<div class="ctl"><label>Plocha ${r.pocet > 1 ? 'jednej miestnosti' : ''} <output>${n1(r.m2)} m²</output></label><input type="range" data-a="m2" min="${m.rozsah[0]}" max="${m.rozsah[1]}" step="${m.rozsah[1] <= 5 ? .5 : 1}" value="${r.m2}" aria-label="Plocha – ${m.n}"></div>
-        ${m.typ ? `<div class="seg sm">${m.typ.map(([v, t]) => `<button data-a="typ" data-v="${v}" aria-pressed="${r.typ === v}">${t}</button>`).join('')}</div>` : ''}
-        ${m.moznosti ? `<div class="diy-mini">${m.moznosti.map(([v, t]) => `<button data-a="opt" data-v="${v}" aria-pressed="${r.moznosti.includes(v)}">${t}</button>`).join('')}</div>` : ''}` : '<p class="note">Kliknutím na + miestnosť pridáte.</p>'}
-      </div></article>`;
+  /* ---------- 2. interiér: pôdorys ---------- */
+  const P = Pudorys;
+  let layout = saved.layout || null, fl = 0, selId = null, mode = '2d', v3 = null;
+  const dims = () => ({ IW: +(ext.w - 2 * P.OW).toFixed(2), ID: +(ext.d - 2 * P.OW).toFixed(2) });
+  function ensureLayout() {
+    const { IW, ID } = dims();
+    if (!layout || layout.floors.length !== ext.floors) {
+      layout = { IW, ID, floors: P.program(rooms, ext.floors).map(list => P.auto(list, IW, ID)) };
+    } else if (Math.abs(layout.IW - IW) > .01 || Math.abs(layout.ID - ID) > .01) {
+      const sx = IW / layout.IW, sy = ID / layout.ID;
+      layout.floors.forEach(rs => rs.forEach(r => { r.x = P.sn(r.x * sx); r.w = P.sn(r.w * sx); r.y = P.sn(r.y * sy); r.h = P.sn(r.h * sy); r.w = Math.min(r.w, IW - r.x); r.h = Math.min(r.h, ID - r.y); }));
+      layout.IW = IW; layout.ID = ID;
+    }
+    if (fl >= layout.floors.length) fl = 0;
   }
-  function drawRooms() { $('#rooms').innerHTML = MIESTNOSTI.map(roomCard).join(''); fit(); drawPlans(); }
-  $('#rooms').addEventListener('click', e => {
-    const b = e.target.closest('button[data-a]'); if (!b) return; const card = b.closest('.room'), m = MIESTNOSTI.find(x => x.k === card.dataset.k), r = rooms[m.k];
-    if (b.dataset.a === 'plus') r.pocet = Math.min(m.max, r.pocet + 1);
-    if (b.dataset.a === 'minus') r.pocet = Math.max(m.min, r.pocet - 1);
-    if (b.dataset.a === 'typ') r.typ = b.dataset.v;
-    if (b.dataset.a === 'opt') r.moznosti = r.moznosti.includes(b.dataset.v) ? r.moznosti.filter(x => x !== b.dataset.v) : [...r.moznosti, b.dataset.v];
-    card.outerHTML = roomCard(m); fit(); drawPlans(); save(true);
-  });
-  $('#rooms').addEventListener('input', e => {
-    const t = e.target; if (t.dataset.a !== 'm2') return; const k = t.closest('.room').dataset.k; rooms[k].m2 = +t.value;
-    t.previousElementSibling.querySelector('output').textContent = n1(rooms[k].m2) + ' m²'; fit(); drawPlans(); save(true);
-  });
-  function fit() {
-    const tot = roomsTotal(), u = usable(), pct = tot / u * 100;
-    $('#fRooms').textContent = Math.round(tot) + ' m²'; $('#fHouse').textContent = Math.round(u) + ' m²';
-    const m = $('#fMeter'); m.style.width = Math.min(100, pct) + '%'; m.style.background = pct > 103 ? '#c2410c' : pct > 85 ? '#4d7c3a' : 'var(--acc)';
-    const msg = $('#fMsg');
-    if (pct > 103) {
-      const need = tot / (ext.d * ext.floors * .82), can = Math.min(22, Math.ceil(need * 2) / 2);
-      msg.innerHTML = `Miestnosti potrebujú približne o <b>${Math.round(tot - u)} m²</b> viac, ako dom ponúka. ` + (can > ext.w ? `<button class="linkbtn" id="grow">Predĺžiť dom na ${n1(can)} m</button>` : ext.floors === 1 ? '<button class="linkbtn" id="up">Zmeniť na poschodový dom</button>' : 'Zmenšite niektoré miestnosti.');
-      $('#grow') && ($('#grow').onclick = () => { ext.w = can; touched = true; extUpdate(); fit(); drawPlans(); });
-      $('#up') && ($('#up').onclick = () => { ext.floors = 2; touched = true; extUpdate(); fit(); drawPlans(); });
-    } else if (pct < 85) msg.textContent = `Zostáva ešte približne ${Math.round(u - tot)} m². Môžete pridať miestnosť alebo niektoré zväčšiť.`;
-    else msg.textContent = 'Miestnosti sa do domu dobre zmestia.';
-  }
+  const L = (i = fl) => ({ rooms: layout.floors[i], IW: layout.IW, ID: layout.ID, upper: i > 0 });
+  const cur = () => layout.floors[fl];
+  const selRoom = () => cur().find(r => r.id === selId);
 
-  /* schéma dispozície: zóny (deň – služby – noc) v stĺpcoch, miestnosti v stĺpci podľa plochy */
-  const SHORT = { wc: 'WC', technicka: 'Technická', zadverie: 'Chodba', satnik: 'Šatník', spajza: 'Špajza', pracovna: 'Pracovňa', detska: 'Detská', kupelna: 'Kúpeľňa', chodba: 'Chodba', schody: 'Schody', obyvacka: 'Obývačka', kuchyna: 'Kuchyňa' };
-  const ZC = { den: '#f3e2cb', sluzby: '#e8e5df', noc: '#dbe6f0' };
-  function list() {
-    const out = [];
-    MIESTNOSTI.forEach(m => { const r = rooms[m.k]; for (let i = 0; i < r.pocet; i++) out.push({ k: m.k, n: m.n + (r.pocet > 1 ? ' ' + (i + 1) : ''), a: r.m2, z: m.zona }); });
-    const ob = out.find(x => x.k === 'obyvacka'), ku = out.find(x => x.k === 'kuchyna');
-    if (ob && ku && rooms.kuchyna.typ === 'otvorena') { ob.n = 'Obývačka s kuchyňou'; ob.a += ku.a; out.splice(out.indexOf(ku), 1); }
-    if (rooms.kuchyna.moznosti.includes('spajza')) out.push({ k: 'spajza', n: 'Špajza', a: 2.5, z: 'sluzby' });
-    return out;
+  const svgEl = $('#pdSvg');
+  function draw() {
+    const out = P.svg(L(), { sel: selId, edit: true, hs: Math.max(.3, Math.min(.6, layout.IW / 26)) });
+    svgEl.setAttribute('viewBox', out.vb.join(' ')); svgEl.innerHTML = out.inner;
+    $('#pdStage').style.aspectRatio = `${out.vb[2]} / ${Math.max(out.vb[3], out.vb[2] * .55)}`;
+    fit(); panel(); save(true);
+    if (mode === '3d' && v3) v3.set(L());
   }
-  function floorsSplit(all) {
-    if (ext.floors === 1) return [all];
-    const g = [], u = []; let bathDown = rooms.kupelna.pocet > 1;
-    all.forEach(r => { if (r.z === 'noc' || r.k === 'satnik') { if (r.k === 'kupelna' && bathDown) { g.push(r); bathDown = false; } else u.push(r); } else g.push(r); });
-    u.push({ k: 'chodba', n: 'Chodba a schody', a: 9, z: 'sluzby' }); g.push({ k: 'schody', n: 'Schodisko', a: 5, z: 'sluzby' });
-    return [g, u];
+  function drawRooms() {
+    ensureLayout();
+    $('#pdFloors').hidden = layout.floors.length < 2;
+    $('#pdFloors').innerHTML = layout.floors.map((_, i) => `<button data-v="${i}" aria-pressed="${i === fl}">${i ? 'Poschodie' : 'Prízemie'}</button>`).join('');
+    $('#pdAdd').innerHTML = Object.values(P.TYPES).filter(t => t.k !== 'schody' || ext.floors === 2).map(t => `<button type="button" data-k="${t.k}">${t.foto ? `<img src="img/foto/${t.foto}.jpg" alt="" loading="lazy" onerror="this.remove()">` : '<span class="ph0">+</span>'}<span>${t.n}</span></button>`).join('');
+    draw();
   }
-  function planSVG(rs, title) {
-    const W = ext.w, D = ext.d, S = 40, pad = .3, iw = W - 2 * pad, id = D - 2 * pad;
-    const box = ($('#plans') && $('#plans').clientWidth) || 400, scr = box / (W * S), K = Math.min(2.4, Math.max(1, 13 / (16 * scr)));
-    const zones = ['den', 'sluzby', 'noc'].map(z => ({ z, rs: rs.filter(r => r.z === z) })).filter(z => z.rs.length);
-    const tot = rs.reduce((s, r) => s + r.a, 0) || 1; let x = pad, out = '';
-    zones.forEach(zn => {
-      const za = zn.rs.reduce((s, r) => s + r.a, 0), cw = iw * za / tot; let y = pad;
-      zn.rs.forEach(r => {
-        const h = id * r.a / za, wpx = cw * S * .9, hpx = h * S;
-        const fsFor = t => Math.min(16 * K, wpx / (t.length * .56), hpx / 2.7);
-        let label = r.n, fs = fsFor(label);
-        if (fs < 10 && SHORT[r.k]) { label = SHORT[r.k] + (r.n.match(/ \d+$/) || [''])[0]; fs = fsFor(label); }
-        out += `<rect x="${x * S}" y="${y * S}" width="${cw * S}" height="${h * S}" fill="${ZC[r.z]}" stroke="#121614" stroke-width="3"/>`;
-        if (fs * scr >= 7.5) out += `<text x="${(x + cw / 2) * S}" y="${(y + h / 2) * S}" font-size="${fs.toFixed(1)}" text-anchor="middle" font-family="Inter,sans-serif" fill="#121614"><tspan x="${(x + cw / 2) * S}" dy="-.2em" font-weight="600">${esc(label)}</tspan><tspan x="${(x + cw / 2) * S}" dy="1.25em" fill="#555">${n1(r.a)} m²</tspan></text>`;
-        y += h;
-      });
-      x += cw;
-    });
-    return `<figure class="plan"><figcaption>${title}<span>${n1(W)} × ${n1(D)} m</span></figcaption><svg viewBox="0 0 ${W * S} ${D * S}" role="img" aria-label="Schéma dispozície – ${title}"><rect x="0" y="0" width="${W * S}" height="${D * S}" fill="#fff" stroke="#121614" stroke-width="${pad * S * 2}"/>${out}</svg></figure>`;
+  $('#pdFloors').onclick = e => { const b = e.target.closest('button'); if (!b) return; fl = +b.dataset.v; selId = null; $$('#pdFloors button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); };
+  $('#pdView').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; mode = b.dataset.v; $$('#pdView button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('#pdSvg').hidden = mode !== '2d'; $('#pd3d').hidden = mode !== '3d';
+    $('#pdHint').textContent = mode === '3d' ? 'Ťahaním dom otočíte a nakloníte' : 'Kliknite na miestnosť, ťahaním ju presuniete, za okraje zmeníte veľkosť';
+    if (mode === '3d') { try { if (!v3) v3 = P.view3D($('#pd3d')); v3.start(); v3.set(L()); } catch (err) { $('#pdHint').textContent = '3D pohľad sa v tomto prehliadači nedá zobraziť.'; } } else if (v3) v3.stop();
+  };
+  $('#pdReset').onclick = () => { layout = null; selId = null; ensureLayout(); drawRooms(); };
+
+  /* ťahanie a zmena veľkosti */
+  let drag = null;
+  const pt = e => { const p = svgEl.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svgEl.getScreenCTM().inverse()); };
+  svgEl.style.touchAction = 'none';
+  svgEl.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.hdl'), rm = e.target.closest('.rm');
+    if (h && selRoom()) { const r = selRoom(); drag = { h: h.dataset.h, p0: pt(e), r0: { ...r } }; }
+    else if (rm) { selId = rm.dataset.id; const r = selRoom(); drag = { h: 'move', p0: pt(e), r0: { ...r } }; draw(); }
+    else { selId = null; draw(); return; }
+    svgEl.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  svgEl.addEventListener('pointermove', e => {
+    if (!drag) return; const r = selRoom(); if (!r) return; const p = pt(e), dx = p.x - drag.p0.x, dy = p.y - drag.p0.y, o = drag.r0, { IW, ID } = layout, MIN = 1;
+    if (drag.h === 'move') { r.x = Math.max(0, Math.min(IW - r.w, P.sn(o.x + dx))); r.y = Math.max(0, Math.min(ID - r.h, P.sn(o.y + dy))); }
+    else {
+      if (drag.h.includes('e')) r.w = Math.max(MIN, Math.min(IW - o.x, P.sn(o.w + dx)));
+      if (drag.h.includes('s')) r.h = Math.max(MIN, Math.min(ID - o.y, P.sn(o.h + dy)));
+      if (drag.h.includes('w')) { const x = Math.max(0, Math.min(o.x + o.w - MIN, P.sn(o.x + dx))); r.w = +(o.x + o.w - x).toFixed(2); r.x = x; }
+      if (drag.h.includes('n')) { const y = Math.max(0, Math.min(o.y + o.h - MIN, P.sn(o.y + dy))); r.h = +(o.y + o.h - y).toFixed(2); r.y = y; }
+    }
+    r.x = +r.x.toFixed(2); r.y = +r.y.toFixed(2); r.w = +r.w.toFixed(2); r.h = +r.h.toFixed(2);
+    draw();
+  });
+  ['pointerup', 'pointercancel'].forEach(t => svgEl.addEventListener(t, () => drag = null));
+  svgEl.addEventListener('keydown', e => {
+    const r = selRoom(); if (!r) return; const st = e.shiftKey ? .5 : .1, { IW, ID } = layout;
+    const mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+    if (mv) { r.x = +Math.max(0, Math.min(IW - r.w, r.x + mv[0])).toFixed(2); r.y = +Math.max(0, Math.min(ID - r.h, r.y + mv[1])).toFixed(2); draw(); e.preventDefault(); }
+    if (e.key === 'Delete' || e.key === 'Backspace') { remove(); e.preventDefault(); }
+  });
+
+  /* panel zvolenej miestnosti */
+  function panel() {
+    const r = selRoom(), el = $('#pdSel');
+    if (!r) { el.innerHTML = '<b style="font-family:var(--head)">Upravte rozloženie</b><p class="note">Kliknite na miestnosť v pôdoryse. Potom ju môžete presunúť, zmeniť jej rozmery, premenovať alebo spojiť do otvoreného priestoru.</p>'; return; }
+    if (el.dataset.id === r.id && el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { $('#pW').value = r.w; $('#pH').value = r.h; $('#pA').textContent = P.n1(r.w * r.h) + ' m²'; return; }
+    const t = P.TYPES[r.k] || {}; el.dataset.id = r.id;
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-family:var(--head);font-size:18px">${esc(r.n)}</b><span id="pA" class="note">${P.n1(r.w * r.h)} m²</span></div>
+      <label class="pf">Názov<input id="pN" value="${esc(r.n)}" maxlength="40"></label>
+      <div class="pf2"><label class="pf">Šírka (m)<input id="pW" type="number" min="1" step="0.1" value="${r.w}"></label><label class="pf">Hĺbka (m)<input id="pH" type="number" min="1" step="0.1" value="${r.h}"></label></div>
+      ${t.typ ? `<div class="seg sm" id="pT">${t.typ.map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${r.typ === v}">${n}</button>`).join('')}</div>` : ''}
+      ${t.moznosti ? `<div class="diy-mini" id="pO">${t.moznosti.map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${(r.opt || []).includes(v)}">${n}</button>`).join('')}</div>` : ''}
+      <button type="button" class="tg" id="pOpen" aria-pressed="${!!r.open}"><i></i>Otvorený priestor (bez steny k susednému otvorenému priestoru)</button>
+      <div class="pd-acts"><button type="button" class="btn ghost sm" id="pRot" style="color:var(--ink)">Otočiť</button><button type="button" class="btn ghost sm" id="pDup" style="color:var(--ink)">Duplikovať</button><button type="button" class="btn ghost sm" id="pDel" style="color:#b3431f">Odstrániť</button></div>`;
+    $('#pN').oninput = e => { r.n = e.target.value || t.n; svgEl.innerHTML = P.svg(L(), { sel: selId, edit: true, hs: Math.max(.3, Math.min(.6, layout.IW / 26)) }).inner; save(true); };
+    const setWH = () => { const { IW, ID } = layout; r.w = Math.max(1, Math.min(IW - r.x, P.sn(+$('#pW').value || r.w))); r.h = Math.max(1, Math.min(ID - r.y, P.sn(+$('#pH').value || r.h))); draw(); };
+    $('#pW').onchange = setWH; $('#pH').onchange = setWH;
+    $('#pT') && ($('#pT').onclick = e => { const b = e.target.closest('button'); if (b) { r.typ = b.dataset.v; el.dataset.id = ''; draw(); } });
+    $('#pO') && ($('#pO').onclick = e => { const b = e.target.closest('button'); if (b) { r.opt = r.opt || []; r.opt = r.opt.includes(b.dataset.v) ? r.opt.filter(x => x !== b.dataset.v) : [...r.opt, b.dataset.v]; el.dataset.id = ''; draw(); } });
+    $('#pOpen').onclick = () => { r.open = !r.open; el.dataset.id = ''; draw(); };
+    $('#pRot').onclick = () => { const { IW, ID } = layout; [r.w, r.h] = [Math.min(r.h, IW - r.x), Math.min(r.w, ID - r.y)]; el.dataset.id = ''; draw(); };
+    $('#pDup').onclick = () => { const c = JSON.parse(JSON.stringify(r)); c.id = P.nid(); place(c); cur().push(c); selId = c.id; el.dataset.id = ''; draw(); };
+    $('#pDel').onclick = remove;
   }
-  function drawPlans() {
-    const fl = floorsSplit(list());
-    $('#plans').innerHTML = fl.map((rs, i) => planSVG(rs, ext.floors === 1 ? 'Prízemie' : i ? 'Poschodie' : 'Prízemie')).join('') +
-      `<div class="legend"><span style="--c:${ZC.den}">Denná časť</span><span style="--c:${ZC.noc}">Nočná časť</span><span style="--c:${ZC.sluzby}">Zázemie</span></div>`;
+  function remove() { const i = cur().findIndex(r => r.id === selId); if (i < 0) return; cur().splice(i, 1); selId = null; $('#pdSel').dataset.id = ''; draw(); }
+  function place(r) {
+    const { IW, ID } = layout, rs = cur(), free = (x, y) => !rs.some(o => x < o.x + o.w - .05 && x + r.w > o.x + .05 && y < o.y + o.h - .05 && y + r.h > o.y + .05);
+    for (let y = 0; y <= ID - r.h + .001; y += .5) for (let x = 0; x <= IW - r.w + .001; x += .5) if (free(x, y)) { r.x = +x.toFixed(2); r.y = +y.toFixed(2); return true; }
+    r.x = P.sn((IW - r.w) / 2); r.y = P.sn((ID - r.h) / 2); return false;
+  }
+  $('#pdAdd').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const t = P.TYPES[b.dataset.k], { IW, ID } = layout;
+    const side = Math.sqrt(t.m2 || 8), w = Math.min(IW, P.sn(Math.max(1.2, side * 1.15))), h = Math.min(ID, P.sn(Math.max(1.2, (t.m2 || 8) / w)));
+    const n = cur().filter(r => r.k === t.k).length;
+    const r = { id: P.nid(), k: t.k, n: t.n + (n ? ' ' + (n + 1) : ''), w, h, x: 0, y: 0, open: false, typ: t.typ ? t.typ[0][0] : null, opt: [] };
+    const ok = place(r); cur().push(r); selId = r.id; $('#pdSel').dataset.id = ''; draw();
+    if (!ok) $('#fMsg').textContent = 'Miestnosť sa nezmestila na voľné miesto. Presuňte ju alebo zmenšite iné miestnosti (prekrytia sú zvýraznené červenou).';
+  };
+
+  function fit() {
+    const tot = cur().reduce((s, r) => s + r.w * r.h, 0), u = layout.IW * layout.ID, pct = tot / u * 100, cl = P.analyze(L()).clash.size;
+    $('#fRooms').textContent = Math.round(tot) + ' m²'; $('#fHouse').textContent = Math.round(u) + ' m²';
+    const m = $('#fMeter'); m.style.width = Math.min(100, pct) + '%'; m.style.background = cl || pct > 101 ? '#c2410c' : pct > 90 ? '#4d7c3a' : 'var(--acc)';
+    $('#fMsg').textContent = cl ? 'Niektoré miestnosti sa prekrývajú (červené). Presuňte ich alebo zmenšite.' : pct < 97 ? `Nevyužitá plocha (šrafovaná): približne ${Math.round(u - tot)} m². Môžete zväčšiť miestnosti alebo pridať novú.` : 'Rozloženie vypĺňa celé podlažie.';
   }
 
   /* ---------- 3. súhrn ---------- */
-  function roomLines() {
-    return MIESTNOSTI.filter(m => rooms[m.k].pocet > 0).map(m => {
-      const r = rooms[m.k], typ = m.typ ? m.typ.find(t => t[0] === r.typ)[1] : '', opt = (m.moznosti || []).filter(o => r.moznosti.includes(o[0])).map(o => o[1]);
-      return { n: (r.pocet > 1 ? r.pocet + '× ' : '') + m.n, a: n1(r.m2) + ' m²' + (r.pocet > 1 ? ' každá' : ''), x: [typ, ...opt].filter(Boolean).join(', ') };
-    });
-  }
+  function roomRows() { return layout.floors.map((rs, i) => ({ f: layout.floors.length > 1 ? (i ? 'Poschodie' : 'Prízemie') : '', rs })); }
   function extLines() {
     const ex = EXTRAS.filter(([k]) => ext[k]).map(([, n]) => n);
-    return [['Typ', ext.floors === 2 ? 'Poschodový dom' : 'Bungalov'], ['Rozmery', `${n1(ext.w)} × ${n1(ext.d)} m (zastavaná ≈ ${Math.round(ext.w * ext.d)} m²)`], ['Úžitková plocha', `≈ ${Math.round(usable())} m²`],
+    return [['Typ', ext.floors === 2 ? 'Poschodový dom' : 'Bungalov'], ['Vonkajšie rozmery', `${n1(ext.w)} × ${n1(ext.d)} m (zastavaná ≈ ${Math.round(ext.w * ext.d)} m²)`],
       ['Strecha', `${STRECHY[ext.roof]}, ${ROOFC.find(x => x[0] === ext.roofCol)[1].toLowerCase()}`], ['Fasáda', WALLS.find(x => x[0] === ext.wall)[1]], ['Doplnky', ex.length ? ex.join(', ') : 'žiadne']];
   }
+  function extra(r) { const t = P.TYPES[r.k] || {}; return [t.typ ? (t.typ.find(x => x[0] === r.typ) || [, ''])[1] : '', ...(t.moznosti || []).filter(o => (r.opt || []).includes(o[0])).map(o => o[1]), r.open ? 'otvorený priestor' : ''].filter(Boolean).join(', '); }
   function textSummary() {
-    return extLines().map(([a, b]) => `${a}: ${b}`).join('; ') + ' | Miestnosti: ' + roomLines().map(r => `${r.n} ${r.a}${r.x ? ' (' + r.x + ')' : ''}`).join('; ') + (notes ? ' | Poznámky: ' + notes : '');
+    if (!layout) return extLines().map(([a, b]) => `${a}: ${b}`).join('; ');
+    return extLines().map(([a, b]) => `${a}: ${b}`).join('; ') + ' | ' + roomRows().map(({ f, rs }) => (f ? f + ': ' : 'Miestnosti: ') + rs.map(r => `${r.n} ${P.n1(r.w * r.h)} m² (${P.n1(r.w)}×${P.n1(r.h)} m${extra(r) ? ', ' + extra(r) : ''})`).join('; ')).join(' | ') + (notes ? ' | Poznámky: ' + notes : '');
   }
   function drawSummary() {
-    $('#notes').value = notes;
-    $('#summary').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2 style="font-size:clamp(26px,3vw,36px)">Váš plán domu</h2><span class="note">${new Date().toLocaleDateString('sk-SK')}</span></div>
+    ensureLayout(); $('#notes').value = notes;
+    const plans = layout.floors.map((rs, i) => { const o = P.svg(L(i), { pid: 's' + i }); return `<figure class="plan"><figcaption>${layout.floors.length > 1 ? (i ? 'Poschodie' : 'Prízemie') : 'Pôdorys'}<span>${n1(ext.w)} × ${n1(ext.d)} m</span></figcaption><svg viewBox="${o.vb.join(' ')}" role="img" aria-label="Pôdorys">${o.inner}</svg></figure>`; }).join('');
+    let snap = '';
+    try { const c = document.createElement('canvas'); c.width = 1600; c.height = 1000; c.style.cssText = 'position:fixed;left:-9999px;width:1600px;height:1000px'; document.body.appendChild(c); const v = P.view3D(c, { fixed: true }); v.set(L(0)); snap = v.snapshot(1600, 1000); c.remove(); } catch (e) {}
+    $('#summary').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2 style="font-size:clamp(26px,3vw,36px)">Váš plán domu</h2><span class="note">${new Date().toLocaleDateString('sk-SK')} · domy.sk</span></div>
+      <div class="sum-plans">${plans}</div>
+      ${snap ? `<figure class="plan"><figcaption>3D pohľad${layout.floors.length > 1 ? ' – prízemie' : ''}</figcaption><img src="${snap}" alt="3D pohľad do domu" style="width:100%;border-radius:12px;background:#eef1f3"></figure>` : ''}
       <div class="sum-cols"><div><h3 class="sh">Exteriér</h3><table class="params"><tbody>${extLines().map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>
-      <div><h3 class="sh">Miestnosti · spolu ${Math.round(roomsTotal())} m²</h3><table class="params"><tbody>${roomLines().map(r => `<tr><td>${esc(r.n)}${r.x ? `<small class="note" style="display:block">${esc(r.x)}</small>` : ''}</td><td>${r.a}</td></tr>`).join('')}</tbody></table></div></div>
-      <div class="sum-plans">${floorsSplit(list()).map((rs, i) => planSVG(rs, ext.floors === 1 ? 'Prízemie' : i ? 'Poschodie' : 'Prízemie')).join('')}</div>`;
+      <div>${roomRows().map(({ f, rs }) => `<h3 class="sh">${f || 'Miestnosti'} · ${Math.round(rs.reduce((s, r) => s + r.w * r.h, 0))} m²</h3><table class="params num"><tbody>${rs.map(r => `<tr><td>${esc(r.n)}${extra(r) ? `<small class="note" style="display:block">${esc(extra(r))}</small>` : ''}</td><td>${P.n1(r.w * r.h)} m²<small class="note" style="display:block">${P.n1(r.w)} × ${P.n1(r.h)} m</small></td></tr>`).join('')}</tbody></table>`).join('')}</div></div>
+      ${notes ? `<div><h3 class="sh">Poznámky</h3><p>${esc(notes)}</p></div>` : ''}
+      <p class="note">Orientačný plán na konzultáciu. Presnú dispozíciu a statiku navrhne projektant.</p>`;
   }
   $('#notes').addEventListener('input', e => { notes = e.target.value; save(true); });
   $('#send').addEventListener('click', () => save(true));

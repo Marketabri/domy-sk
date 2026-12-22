@@ -52,21 +52,28 @@
 
     <!-- KROK 2: interiér -->
     <div class="step-pane" id="s2" hidden>
-      <div class="plan-top">
-        <div class="fit" aria-live="polite">
-          <div class="fit-row"><span>Miestnosti spolu <b id="fRooms"></b></span><span>Úžitková plocha domu <b id="fHouse"></b></span></div>
-          <div class="meter light"><i id="fMeter"></i></div>
-          <p id="fMsg" class="fit-msg"></p>
-        </div>
-      </div>
-      <div class="plan-grid">
-        <div class="rooms" id="rooms"></div>
-        <aside class="plan-side">
-          <div class="box" style="gap:12px">
-            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><b style="font-family:var(--head)">Schéma dispozície</b><span class="note">orientačná</span></div>
-            <div id="plans"></div>
-            <p class="note">Schéma len ukazuje, ako sa miestnosti zmestia do domu. Presnú dispozíciu navrhne projektant.</p>
+      <div class="pd">
+        <div class="pd-main">
+          <div class="pd-bar">
+            <div class="seg" id="pdFloors" role="group" aria-label="Podlažie"></div>
+            <div class="seg" id="pdView" role="group" aria-label="Zobrazenie"><button data-v="2d" aria-pressed="true">Pôdorys</button><button data-v="3d" aria-pressed="false">3D pohľad</button></div>
+            <button class="btn ghost sm" id="pdReset" type="button" style="color:var(--ink)">Rozložiť znova</button>
           </div>
+          <div class="pd-stage" id="pdStage">
+            <svg id="pdSvg" tabindex="0" role="application" aria-label="Pôdorys domu – miestnosti presúvate ťahaním, veľkosť meníte za okraje"></svg>
+            <canvas id="pd3d" hidden aria-label="3D pohľad do domu, otáčate ho ťahaním"></canvas>
+            <span class="hint" id="pdHint">Kliknite na miestnosť, ťahaním ju presuniete, za okraje zmeníte veľkosť</span>
+          </div>
+          <p class="note pd-tip">Kliknite na miestnosť: ťahaním ju presuniete, za krúžky na okrajoch zmeníte veľkosť.</p>
+          <div class="fit" aria-live="polite">
+            <div class="fit-row"><span>Miestnosti spolu <b id="fRooms"></b></span><span>Vnútorná plocha podlažia <b id="fHouse"></b></span></div>
+            <div class="meter light"><i id="fMeter"></i></div>
+            <p id="fMsg" class="fit-msg"></p>
+          </div>
+        </div>
+        <aside class="pd-side">
+          <div class="box" id="pdSel"></div>
+          <div class="box" style="gap:12px"><b style="font-family:var(--head)">Pridať miestnosť</b><div class="pd-add" id="pdAdd"></div></div>
           <button class="btn" data-go="3" style="width:100%">Pokračovať na súhrn</button>
         </aside>
       </div>
@@ -92,6 +99,7 @@
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
 <script src="js/house3d.js"></script>
+<script src="js/pudorys.js"></script>
 <script src="js/planovac.js"></script>
 </body>
 </html>
