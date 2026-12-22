@@ -233,16 +233,25 @@
       ['print', 'Vytlačte si plán', 'Pôdorys, 3D pohľad a zoznam miestností vytlačíte alebo uložíte ako PDF a prinesiete na stretnutie.'],
       ['send', 'Pošlite nám ho', 'Doplňte poznámky a pošlite plán. Ozveme sa a prejdeme ho spolu, ešte pred projektantom.']]]
   };
-  let seen = {}; try { seen = JSON.parse(localStorage.getItem('domyNavod') || '{}'); } catch (e) {}
-  function showGuide(s, force) {
-    const g = $('#guide'); if (!force && seen[s]) { g.hidden = true; $('#helpBtn').setAttribute('aria-expanded', false); return; }
+  function fillGuide(s) {
     const [t, items] = GUIDE[s]; $('#gTitle').textContent = t;
     $('#gSteps').innerHTML = items.map(([ic, h, p]) => `<li><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICN[ic]}</svg></span><div><b>${h}</b><p>${p}</p></div></li>`).join('');
-    g.hidden = false; $('#helpBtn').setAttribute('aria-expanded', true);
   }
-  const hideGuide = () => { seen[step] = 1; try { localStorage.setItem('domyNavod', JSON.stringify(seen)); } catch (e) {} $('#guide').hidden = true; $('#helpBtn').setAttribute('aria-expanded', false); };
-  $('#gOk').onclick = hideGuide; $('#gClose').onclick = hideGuide;
-  $('#helpBtn').onclick = () => $('#guide').hidden ? (showGuide(step, true), $('#guide').scrollIntoView({ behavior: 'smooth', block: 'nearest' })) : hideGuide();
+  function showGuide(s) { if (!$('#guide').hidden) fillGuide(s); }
+  let hideT = 0;
+  let openedAt = 0;
+  const openG = () => { if ($('#guide').hidden) openedAt = Date.now(); clearTimeout(hideT); fillGuide(step); $('#guide').hidden = false; $('#helpBtn').setAttribute('aria-expanded', true); };
+  const close = () => { $('#guide').hidden = true; $('#helpBtn').setAttribute('aria-expanded', false); };
+  const hideSoon = () => { clearTimeout(hideT); hideT = setTimeout(close, 220); };
+  const wrap = $('#helpWrap');
+  let lastTouch = 0; document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') lastTouch = Date.now(); }, true);
+  const viaMouse = f => () => { if (Date.now() - lastTouch > 1500) f(); };
+  wrap.addEventListener('mouseenter', viaMouse(openG)); wrap.addEventListener('mouseleave', viaMouse(hideSoon));
+  $('#helpBtn').addEventListener('focus', openG); wrap.addEventListener('focusout', e => { if (!wrap.contains(e.relatedTarget)) hideSoon(); });
+  $('#helpBtn').addEventListener('click', e => { if (e.pointerType === 'mouse' || Date.now() - openedAt < 400) return; $('#guide').hidden ? openG() : close(); });
+  $('#gClose').onclick = close;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) close(); });
   extUpdate();
   go(/krok([123])/.test(location.hash) ? +location.hash.slice(-1) : 1);
 }
