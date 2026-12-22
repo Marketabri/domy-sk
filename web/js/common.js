@@ -9,6 +9,7 @@ const IC = {
   roof: '<svg viewBox="0 0 24 24"><path d="M3 12l9-7 9 7 M6 10v9h12v-9"/></svg>',
   rotate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15.5 6.2L3 16 M3 21v-5h5"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
   phone: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
   mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
   pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'
@@ -49,10 +50,20 @@ document.documentElement.classList.add('js');
     <div><a class="logo" href="index.html" style="color:#fff">${LOGO()}</a><p style="margin-top:16px;max-width:34ch">Rodinná stavebná firma. Montované aj murované domy na kľúč, hrubé stavby a jednotlivé stavebné práce.</p></div>
     <div><h4>Domy</h4><a href="katalog.html">Katalóg domov</a><a href="planovac.html">Naplánujte si dom</a><a href="index.html#svojpomocne">Svojpomocné dokončenie</a><a href="prerabky.html">Prerábky domov</a></div>
     <div><h4>Firma</h4><a href="index.html#postup">Ako staviame</a><a href="index.html#typy">Montované a murované</a><a href="kontakt.html">Kontakt</a></div>
-    <div><h4>Kontakt</h4><a href="tel:${FIRMA.telefon.replace(/\s/g, '')}">${esc(FIRMA.telefon)}</a><a href="mailto:${FIRMA.email}">${esc(FIRMA.email)}</a><span>${esc(FIRMA.region)}</span></div></div>
+    <div><h4>Kontakt</h4><span>${esc(FIRMA.konatel)}, konateľ</span><a href="${FIRMA.telHref}">${esc(FIRMA.telefon)}</a>${FIRMA.email ? `<a href="mailto:${FIRMA.email}">${esc(FIRMA.email)}</a>` : ''}${FIRMA.region ? `<span>${esc(FIRMA.region)}</span>` : ''}</div></div>
     <div class="bottom"><span>© ${new Date().getFullYear()} domy.sk</span><span>Ceny sú orientačné. Vizualizácie sú ilustračné.</span></div></div>`;
   document.body.append(foot);
 
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
   $$('.reveal').forEach(el => io.observe(el));
 })();
+
+/* Odoslanie dopytu e-mailom (FormSubmit). Bez nastaveného e-mailu vráti false. */
+async function posliDopyt(data) {
+  if (!FIRMA.formEndpoint) return false;
+  data._template = 'table'; data._captcha = 'false';
+  const r = await fetch(FIRMA.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
+  if (!r.ok) throw new Error(r.status);
+  return true;
+}
+const zavolajteHTML = () => `Zavolajte nám prosím priamo: ${esc(FIRMA.konatel)}, konateľ, <a href="${FIRMA.telHref}">${esc(FIRMA.telefon)}</a>.`;

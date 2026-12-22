@@ -4,12 +4,14 @@
 
 const FIRMA = {
   nazov: 'domy.sk',
-  telefon: '+421 9xx xxx xxx',        // doplniť
-  email: 'info@domy.sk',              // sem prídu dopyty z formulára
-  region: 'doplniť región',
-  // Odosielanie formulára: FormSubmit pošle e-mail na adresu nižšie.
-  // Pri prvom odoslaní príde na tento e-mail aktivačný odkaz, ktorý treba raz potvrdiť.
-  formEndpoint: 'https://formsubmit.co/ajax/info@domy.sk'
+  konatel: 'Anton Briš',              // konateľ firmy, kontaktná osoba
+  telefon: '+421 915 366 371',
+  email: '',                          // nový e-mail sa zakladá – doplniť (napr. info@domy.sk)
+  region: '',                         // doplniť región, kde firma stavia (prázdne = nezobrazí sa)
+  // Odosielanie formulárov: FormSubmit pošle dopyt e-mailom na FIRMA.email.
+  // Pri prvom odoslaní príde na ten e-mail aktivačný odkaz, ktorý treba raz potvrdiť.
+  get formEndpoint() { return this.email ? 'https://formsubmit.co/ajax/' + this.email : ''; },
+  get telHref() { return 'tel:' + this.telefon.replace(/\s/g, ''); }
 };
 
 /* Katalóg: zast = zastavaná plocha, uzit = úžitková plocha, ceny na kľúč podľa strechy. */
