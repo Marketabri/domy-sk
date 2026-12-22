@@ -1,3 +1,4 @@
 *.zip
 .idea/
 web-v1/
+.claude/settings.local.json
